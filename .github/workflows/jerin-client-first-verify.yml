@@ -14,9 +14,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
-      - run: npm ci --no-audit --no-fund
+      - run: npx --yes npm@11.21.3 ci --no-audit --no-fund
       - run: npx tsc -p tsconfig.app.json --noEmit
       - run: npm run test -- --reporter=default
       - run: npm run verify:access:local

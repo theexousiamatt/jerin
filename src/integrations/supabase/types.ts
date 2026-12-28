@@ -39,6 +39,81 @@ export type Database = {
   }
   public: {
     Tables: {
+      client_email_automation_rules: {
+        Row: {
+          workspace_id: string
+          kind: string
+          enabled: boolean
+          revision: string
+          updated_at: string
+        }
+        Insert: {
+          workspace_id: string
+          kind: string
+          enabled?: boolean
+          revision?: string
+          updated_at?: string
+        }
+        Update: {
+          workspace_id?: string
+          kind?: string
+          enabled?: boolean
+          revision?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      client_email_automation_jobs: {
+        Row: {
+          id: string
+          workspace_id: string
+          client_id: string
+          project_id: string | null
+          kind: string
+          rule_revision: string
+          event_key: string
+          recipient_at_event: string | null
+          status: string
+          reason: string | null
+          history_id: string | null
+          available_at: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          client_id: string
+          project_id?: string | null
+          kind: string
+          rule_revision: string
+          event_key: string
+          recipient_at_event?: string | null
+          status?: string
+          reason?: string | null
+          history_id?: string | null
+          available_at?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          client_id?: string
+          project_id?: string | null
+          kind?: string
+          rule_revision?: string
+          event_key?: string
+          recipient_at_event?: string | null
+          status?: string
+          reason?: string | null
+          history_id?: string | null
+          available_at?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       client_email_brand: {
         Row: {
           workspace_id: string

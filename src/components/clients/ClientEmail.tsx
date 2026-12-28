@@ -5,6 +5,7 @@ import { Mail, ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OrdoDrawer } from "@/components/ordo/OrdoDrawer";
+import { ClientAutomationSettings, AutomationActivity, useAutomationJobs } from "@/components/clients/ClientAutomations";
 import { OrdoSelect } from "@/components/ordo/OrdoSelect";
 import { OrdoField } from "@/components/ordo/OrdoField";
 import { OrdoTextarea } from "@/components/ordo/OrdoTextarea";
@@ -81,6 +82,7 @@ function SettingsForm({initial}:{initial:{brand:Brand;templates:Record<EmailKind
  };
  const vars={client_name:"Alex",business_name:brand.sender_name,project_name:"Website redesign"};
  return <div className="space-y-6">
+  <ClientAutomationSettings/>
   <section className="space-y-4">
    <h3 className="text-sm font-semibold">Business branding</h3>
    <OrdoField label="Business name" htmlFor="email-business"><Input id="email-business" maxLength={100} value={brand.sender_name} onChange={e=>setBrand(p=>({...p,sender_name:e.target.value}))}/></OrdoField>
@@ -114,11 +116,13 @@ export function ClientEmailPanel({client,projects,initialProjectId}:{client:Clie
   if(error)throw error;return data??[];
  }});
  const selectedProject=projects.find(p=>p.id===projectId);
+ const jobs=useAutomationJobs(client.id);
+ const automationOwnsDraft=!attempt && jobs.data?.some(j=>j.kind===kind && (kind==="welcome"||j.project_id===selectedProject?.id) && ["queued","sending","sent","uncertain"].includes(j.status));
  const branded=settings.data?.brand;
  const vars={client_name:client.contact_name||client.name,business_name:branded?.sender_name??"",project_name:selectedProject?.name??""};
  const template=settings.data?.templates[kind];
  const message=draft??(template?{subject:personalise(template.subject,vars).replace(/[\r\n]/g," "),body:personalise(template.body,vars)}:null);
- const eligible= !!client.email && !!branded && !!message && !!message.subject.trim() && message.subject.length<=200 && !!message.body.trim() && message.body.length<=10000 && (!["kickoff","completion"].includes(kind)||!!selectedProject);
+ const eligible= !automationOwnsDraft && !!client.email && !!branded && !!message && !!message.subject.trim() && message.subject.length<=200 && !!message.body.trim() && message.body.length<=10000 && (!["kickoff","completion"].includes(kind)||!!selectedProject);
  async function send() {
   if(pending||!eligible||!message||!workspaceId||!client.email)return;
   const request=attempt??{id:crypto.randomUUID(),subject:message.subject.trim(),body:message.body,kind,projectId:selectedProject?.id??"",email:client.email};
@@ -129,7 +133,7 @@ export function ClientEmailPanel({client,projects,initialProjectId}:{client:Clie
    if(!data?.success)throw Error(data?.error??"Sending could not be confirmed.");
    toast.success("Email accepted for sending");setAttempt(null);setDraft(null);setComposer(false);
   }catch(e){toast.error(e instanceof Error?e.message:"Sending could not be confirmed.");}
-  finally{setPending(false);void qc.invalidateQueries({queryKey:["client-email-history",workspaceId,client.id]});}
+  finally{setPending(false);void qc.invalidateQueries({queryKey:["client-email-history",workspaceId,client.id]});void qc.invalidateQueries({queryKey:["client-email-automation-jobs",workspaceId]});}
  }
  return <section className="mt-8 space-y-4 border-t border-border pt-5">
   <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Communication</h3><Button type="button" size="sm" variant="outline" disabled={pending||!client.email||!!attempt} onClick={()=>setComposer(p=>!p)}><Mail className="mr-1.5 h-4 w-4"/>{composer?"Close draft":"Send email"}</Button></div>
@@ -142,11 +146,13 @@ export function ClientEmailPanel({client,projects,initialProjectId}:{client:Clie
     <OrdoField label="Subject" htmlFor="compose-subject"><Input id="compose-subject" maxLength={200} disabled={!!attempt} value={message.subject} onChange={e=>setDraft({...message,subject:e.target.value})}/></OrdoField>
     <OrdoField label="Message" htmlFor="compose-message"><OrdoTextarea id="compose-message" maxLength={10000} rows={7} disabled={!!attempt} value={message.body} onChange={e=>setDraft({...message,body:e.target.value})}/></OrdoField>
     <EmailPreview brand={branded} subject={message.subject} body={message.body}/>
+    {automationOwnsDraft&&<p role="status" className="rounded-small border border-border bg-muted/40 p-3 text-xs text-muted-foreground">This lifecycle email is already scheduled or has been handled by automation. Use a custom email if you need to send a separate message.</p>}
     {attempt&&<p className="text-xs text-muted-foreground">This send may already have been accepted. Retrying checks the same request, without sending a duplicate.</p>}
     <Button type="button" disabled={pending||!eligible} onClick={()=>void send()}>{pending?"Sending…":attempt?"Check / retry same request":"Send email now"}</Button>
     {attempt&&!pending&&<Button type="button" variant="ghost" onClick={()=>{setAttempt(null);setComposer(false);setDraft(null);}}>Close and review history</Button>}
    </>}
   </div>}
   {history.isLoading?<p className="text-sm text-muted-foreground">Loading history…</p>:history.isError?<Button size="sm" variant="outline" onClick={()=>history.refetch()}>Retry history</Button>:!history.data?.length?<p className="text-sm text-muted-foreground">No emails sent to this client yet.</p>:<div className="divide-y divide-border rounded-lg border border-border">{history.data.map(item=><details key={item.id} className="p-3"><summary className="cursor-pointer list-none text-sm"><span className="block break-words font-medium">{item.subject}</span><span className="text-xs text-muted-foreground">{item.status==="sent"?"Accepted by email server":item.status==="sending"?"Sending / needs review":item.status==="uncertain"?"Delivery uncertain":"Failed"} · {new Date(item.created_at).toLocaleString()}</span></summary><p className="mt-2 break-all text-xs text-muted-foreground">To: {item.recipient}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm">{item.body}</p></details>)}</div>}
+  <AutomationActivity clientId={client.id}/>
  </section>;
 }

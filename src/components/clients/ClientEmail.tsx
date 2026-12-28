@@ -5,6 +5,7 @@ import { Mail, ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OrdoDrawer } from "@/components/ordo/OrdoDrawer";
+import { OrdoSelect } from "@/components/ordo/OrdoSelect";
 import { OrdoField } from "@/components/ordo/OrdoField";
 import { OrdoTextarea } from "@/components/ordo/OrdoTextarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -90,7 +91,7 @@ function SettingsForm({initial}:{initial:{brand:Brand;templates:Record<EmailKind
   </section>
   <section className="space-y-4 border-t border-border pt-5">
    <h3 className="text-sm font-semibold">Email templates</h3>
-   <OrdoField label="Template" htmlFor="email-template"><select id="email-template" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={kind} onChange={e=>setKind(e.target.value as EmailKind)}>{emailKinds.map(k=><option key={k} value={k}>{emailLabels[k]}</option>)}</select></OrdoField>
+   <OrdoField label="Template" htmlFor="email-template"><OrdoSelect id="email-template" value={kind} onValueChange={value=>setKind(value as EmailKind)} options={emailKinds.map(k=>({value:k,label:emailLabels[k]}))}/></OrdoField>
    <OrdoField label="Subject" htmlFor="template-subject"><Input id="template-subject" maxLength={200} value={template.subject} onChange={e=>update({subject:e.target.value})}/></OrdoField>
    <OrdoField label="Message" htmlFor="template-body"><OrdoTextarea id="template-body" rows={8} maxLength={10000} value={template.body} onChange={e=>update({body:e.target.value})}/></OrdoField>
    <p className="text-xs text-muted-foreground">Personalize with {"{{client_name}}"}, {"{{business_name}}"} and {"{{project_name}}"}.</p>
@@ -136,8 +137,8 @@ export function ClientEmailPanel({client,projects,initialProjectId}:{client:Clie
   {composer&&<div className="space-y-3 rounded-lg border border-border p-3">
    {settings.isLoading ? <p className="text-sm text-muted-foreground">Loading templates…</p> : settings.isError||!branded||!message ? <Button variant="outline" onClick={()=>settings.refetch()}>Retry loading templates</Button> : <>
     <p className="break-all text-xs text-muted-foreground">To: {client.email??"No email address"}</p>
-    <OrdoField label="Template" htmlFor="compose-kind"><select id="compose-kind" value={kind} disabled={!!attempt} onChange={e=>{setKind(e.target.value as EmailKind);setDraft(null);}} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{emailKinds.map(k=><option key={k} value={k}>{emailLabels[k]}</option>)}</select></OrdoField>
-    <OrdoField label="Related project" htmlFor="compose-project"><select id="compose-project" value={selectedProject?.id??""} disabled={!!attempt} onChange={e=>{setProjectId(e.target.value);setDraft(null);}} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">None</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></OrdoField>
+    <OrdoField label="Template" htmlFor="compose-kind"><OrdoSelect id="compose-kind" value={kind} disabled={!!attempt} onValueChange={value=>{setKind(value as EmailKind);setDraft(null);}} options={emailKinds.map(k=>({value:k,label:emailLabels[k]}))}/></OrdoField>
+    <OrdoField label="Related project" htmlFor="compose-project"><OrdoSelect id="compose-project" value={selectedProject?.id??"none"} disabled={!!attempt} onValueChange={value=>{setProjectId(value==="none"?"":value);setDraft(null);}} options={[{value:"none",label:"None"},...projects.map(p=>({value:p.id,label:p.name}))]}/></OrdoField>
     <OrdoField label="Subject" htmlFor="compose-subject"><Input id="compose-subject" maxLength={200} disabled={!!attempt} value={message.subject} onChange={e=>setDraft({...message,subject:e.target.value})}/></OrdoField>
     <OrdoField label="Message" htmlFor="compose-message"><OrdoTextarea id="compose-message" maxLength={10000} rows={7} disabled={!!attempt} value={message.body} onChange={e=>setDraft({...message,body:e.target.value})}/></OrdoField>
     <EmailPreview brand={branded} subject={message.subject} body={message.body}/>

@@ -16,6 +16,7 @@ export interface OrdoSelectOption {
 }
 
 interface OrdoSelectProps {
+  id?: string;
   value?: string;
   onValueChange: (value: string) => void;
   options: OrdoSelectOption[];
@@ -29,6 +30,7 @@ interface OrdoSelectProps {
  * themed Radix select with Ordo surface + radius. No default browser styling.
  */
 export function OrdoSelect({
+  id,
   value,
   onValueChange,
   options,
@@ -39,6 +41,7 @@ export function OrdoSelect({
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectTrigger
+        id={id}
         className={cn(
           "h-11 rounded-small border-border bg-card px-3.5 text-sm shadow-subtle",
           "focus:ring-2 focus:ring-ring/30 focus:ring-offset-0 data-[state=open]:border-primary/40",

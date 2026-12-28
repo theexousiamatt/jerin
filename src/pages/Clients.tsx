@@ -44,8 +44,8 @@ export default function Clients() {
   const [params, setParams] = useSearchParams();
   const targetClient = params.get("client");
   const targetProject = params.get("project");
-  useEffect(() => { if (!targetClient) return; const match = records.data?.find(c => c.id === targetClient); if (match) { setSelectedClient(match); setRecordOpen(true); } }, [targetClient, records.data]);
   useEffect(() => { setRecordOpen(false); setSelectedClient(null); setSearch(""); setSettingsOpen(false); }, [currentWorkspace?.id]);
+  useEffect(() => { if (!targetClient) return; const match = records.data?.find(c => c.id === targetClient); if (match) { setSelectedClient(match); setRecordOpen(true); } }, [targetClient, records.data]);
 
   const canInvite = role === "owner" || role === "manager";
 
@@ -160,3 +160,4 @@ export default function Clients() {
     </div>
   );
 }
+

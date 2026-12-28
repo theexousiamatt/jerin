@@ -68,7 +68,7 @@ export function ClientRecordDrawer({ open, onOpenChange, client, projects }: Pro
           <div className="divide-y divide-border rounded-small border border-border">
             {projects.map(project => <Link key={project.id} to={"/projects/" + project.id}
               onClick={() => onOpenChange(false)} className="block p-3 text-sm font-medium hover:bg-muted/40">
-              {project.name}<span className="ml-2 text-xs font-normal capitalize text-muted-foreground">{project.status.replaceAll("_", " ")}</span>
+              {project.name}<span className="ml-2 text-xs font-normal capitalize text-muted-foreground">{project.status.replace(/_/g, " ")}</span>
             </Link>)}
           </div>}
       </section>}

@@ -31,3 +31,6 @@ verify_jwt = true
 # Scheduler-only; verifies its dedicated secret before performing any work.
 [functions.process-client-email-automations]
 verify_jwt = false
+
+[functions.jerin-client-ai]
+verify_jwt = true

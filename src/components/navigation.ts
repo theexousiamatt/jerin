@@ -7,6 +7,7 @@ import {
   Activity,
   Inbox,
   Settings,
+  Sparkles,
   LucideIcon,
 } from "lucide-react";
 import type { WorkspaceRole } from "@/hooks/useWorkspace";
@@ -24,6 +25,7 @@ export const navItems: NavItem[] = [
   { title: "Projects", url: "/projects", icon: FolderKanban, roles: ["owner", "manager", "member", "client"] },
   { title: "Tasks", url: "/tasks", icon: CheckSquare, roles: ["owner", "manager", "member"] },
   { title: "Clients", url: "/clients", icon: Users, roles: ["owner", "manager"] },
+  { title: "Ask Jerin", url: "/ask-jerin", icon: Sparkles, roles: ["owner", "manager"] },
   { title: "Team", url: "/team", icon: UserCog, roles: ["owner", "manager"] },
   { title: "Inbox", url: "/inbox", icon: Inbox, roles: ["owner", "manager", "member"] },
   { title: "Activity", url: "/activity", icon: Activity, roles: ["owner", "manager", "member", "client"] },

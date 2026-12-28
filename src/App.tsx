@@ -31,6 +31,7 @@ import Settings from "@/pages/Settings";
 import NotFound from "@/pages/NotFound";
 import { ClientLayout } from "@/components/client/ClientLayout";
 
+const AskJerin = lazy(() => import("@/pages/AskJerin"));
 const ClientProjectDetail = lazy(() => import("@/pages/ClientProjectDetail"));
 const ClientDashboard = lazy(() => import("@/pages/ClientDashboard"));
 const ClientProjects = lazy(() => import("@/pages/ClientProjects"));
@@ -90,6 +91,7 @@ const App = () => (
                   <Route path="/projects/:id" element={<ProjectDetail />} />
                   <Route path="/tasks" element={<Tasks />} />
                   <Route path="/clients" element={<Clients />} />
+                  <Route path="/ask-jerin" element={<AskJerin />} />
                   <Route path="/team" element={<Team />} />
                   <Route path="/activity" element={<ActivityPage />} />
                   <Route path="/inbox" element={<Inbox />} />
@@ -106,3 +108,4 @@ const App = () => (
 );
 
 export default App;
+

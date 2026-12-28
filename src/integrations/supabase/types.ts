@@ -1693,6 +1693,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      jerin_client_attention: {
+        Args: { _workspace_id: string }
+        Returns: {client_id: string; client_name: string; active_projects: number; overdue_projects: number; risk_projects: number; last_email_at: string | null; client_created_at: string}[]
+      }
       jerin_create_project: {
         Args: {
           _workspace_id: string

@@ -1,12 +1,12 @@
 import { useInvitationProjects } from "@/hooks/useInvitationProjects";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ClientEmailSettings } from "@/components/clients/ClientEmail";
 import { useClients, type ClientRecord } from "@/hooks/useClients";
 import { useProjects } from "@/hooks/useProjects";
 import { ClientRecordDrawer } from "@/components/clients/ClientRecordDrawer";
 import { Input } from "@/components/ui/input";
-import { Users, Plus, Mail } from "lucide-react";
+import { Users, Plus, Mail, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -71,7 +71,7 @@ export default function Clients() {
         description="Manage the people and businesses you work with."
         actions={
           canInvite ? (
-            <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setSettingsOpen(true)}><Mail className="mr-1.5 h-4 w-4" />Email settings</Button><Button onClick={openNewClient}>
+            <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/ask-jerin"><Sparkles className="mr-1.5 h-4 w-4"/>Ask Jerin</Link></Button><Button variant="outline" onClick={() => setSettingsOpen(true)}><Mail className="mr-1.5 h-4 w-4" />Email settings</Button><Button onClick={openNewClient}>
               <Plus className="mr-1.5 h-4 w-4" /> New client
             </Button></div>
           ) : undefined

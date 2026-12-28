@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Mail, ImagePlus } from "lucide-react";
+import { Mail, ImagePlus, Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OrdoDrawer } from "@/components/ordo/OrdoDrawer";
@@ -9,6 +9,7 @@ import { ClientAutomationSettings, AutomationActivity, useAutomationJobs } from 
 import { OrdoSelect } from "@/components/ordo/OrdoSelect";
 import { OrdoField } from "@/components/ordo/OrdoField";
 import { OrdoTextarea } from "@/components/ordo/OrdoTextarea";
+import { requestClientAI } from "@/lib/clientAi";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { ClientRecord } from "@/hooks/useClients";
@@ -110,6 +111,9 @@ export function ClientEmailPanel({client,projects,initialProjectId}:{client:Clie
  const [composer,setComposer]=useState(!!initialProjectId);
  const [draft,setDraft]=useState<EmailTemplate|null>(null);
  const [pending,setPending]=useState(false);
+ const [aiPending,setAiPending]=useState(false);
+ const [aiSuggestion,setAiSuggestion]=useState<EmailTemplate|null>(null);
+ const [aiError,setAiError]=useState("");
  const [attempt,setAttempt]=useState<{id:string;subject:string;body:string;kind:EmailKind;projectId:string;email:string}|null>(null);
  const history=useQuery({queryKey:["client-email-history",workspaceId,client.id,role],enabled:!!workspaceId&&(role==="owner"||role==="manager"),queryFn:async()=>{
   const {data,error}=await supabase.from("client_email_history").select("id,subject,recipient,status,created_at,body").eq("workspace_id",workspaceId!).eq("client_id",client.id).order("created_at",{ascending:false}).limit(50);
@@ -123,8 +127,14 @@ export function ClientEmailPanel({client,projects,initialProjectId}:{client:Clie
  const template=settings.data?.templates[kind];
  const message=draft??(template?{subject:personalise(template.subject,vars).replace(/[\r\n]/g," "),body:personalise(template.body,vars)}:null);
  const eligible= !automationOwnsDraft && !!client.email && !!branded && !!message && !!message.subject.trim() && message.subject.length<=200 && !!message.body.trim() && message.body.length<=10000 && (!["kickoff","completion"].includes(kind)||!!selectedProject);
+ async function draftWithAI(){
+  if(!workspaceId||aiPending||pending||attempt||automationOwnsDraft)return;
+  setAiPending(true);setAiSuggestion(null);setAiError("");
+  try{const result=await requestClientAI({workspaceId,clientId:client.id,projectId:selectedProject?.id??null,mode:"draft",kind});if(result.mode!=="draft")throw Error("Unexpected AI response");setAiSuggestion({subject:result.subject,body:result.body});}
+  catch(e){setAiError(e instanceof Error?e.message:"Could not draft email.");}finally{setAiPending(false);}
+ }
  async function send() {
-  if(pending||!eligible||!message||!workspaceId||!client.email)return;
+  if(pending||aiPending||!eligible||!message||!workspaceId||!client.email)return;
   const request=attempt??{id:crypto.randomUUID(),subject:message.subject.trim(),body:message.body,kind,projectId:selectedProject?.id??"",email:client.email};
   setAttempt(request);setPending(true);
   try{
@@ -136,19 +146,25 @@ export function ClientEmailPanel({client,projects,initialProjectId}:{client:Clie
   finally{setPending(false);void qc.invalidateQueries({queryKey:["client-email-history",workspaceId,client.id]});void qc.invalidateQueries({queryKey:["client-email-automation-jobs",workspaceId]});}
  }
  return <section className="mt-8 space-y-4 border-t border-border pt-5">
-  <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Communication</h3><Button type="button" size="sm" variant="outline" disabled={pending||!client.email||!!attempt} onClick={()=>setComposer(p=>!p)}><Mail className="mr-1.5 h-4 w-4"/>{composer?"Close draft":"Send email"}</Button></div>
+  <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Communication</h3><Button type="button" size="sm" variant="outline" disabled={pending||aiPending||!client.email||!!attempt} onClick={()=>{setComposer(p=>!p);setAiSuggestion(null);setAiError("");}}><Mail className="mr-1.5 h-4 w-4"/>{composer?"Close draft":"Send email"}</Button></div>
   {!client.email&&<p className="text-xs text-muted-foreground">Save the client's email address to send messages.</p>}
   {composer&&<div className="space-y-3 rounded-lg border border-border p-3">
    {settings.isLoading ? <p className="text-sm text-muted-foreground">Loading templates…</p> : settings.isError||!branded||!message ? <Button variant="outline" onClick={()=>settings.refetch()}>Retry loading templates</Button> : <>
     <p className="break-all text-xs text-muted-foreground">To: {client.email??"No email address"}</p>
-    <OrdoField label="Template" htmlFor="compose-kind"><OrdoSelect id="compose-kind" value={kind} disabled={!!attempt} onValueChange={value=>{setKind(value as EmailKind);setDraft(null);}} options={emailKinds.map(k=>({value:k,label:emailLabels[k]}))}/></OrdoField>
-    <OrdoField label="Related project" htmlFor="compose-project"><OrdoSelect id="compose-project" value={selectedProject?.id??"none"} disabled={!!attempt} onValueChange={value=>{setProjectId(value==="none"?"":value);setDraft(null);}} options={[{value:"none",label:"None"},...projects.map(p=>({value:p.id,label:p.name}))]}/></OrdoField>
+    <OrdoField label="Template" htmlFor="compose-kind"><OrdoSelect id="compose-kind" value={kind} disabled={!!attempt||aiPending} onValueChange={value=>{setKind(value as EmailKind);setDraft(null);setAiSuggestion(null);setAiError("");}} options={emailKinds.map(k=>({value:k,label:emailLabels[k]}))}/></OrdoField>
+    <OrdoField label="Related project" htmlFor="compose-project"><OrdoSelect id="compose-project" value={selectedProject?.id??"none"} disabled={!!attempt||aiPending} onValueChange={value=>{setProjectId(value==="none"?"":value);setDraft(null);setAiSuggestion(null);setAiError("");}} options={[{value:"none",label:"None"},...projects.map(p=>({value:p.id,label:p.name}))]}/></OrdoField>
+    <div className="space-y-2 rounded-small border border-border bg-muted/30 p-3">
+     <Button type="button" variant="outline" size="sm" disabled={!!attempt||pending||aiPending||!!automationOwnsDraft||(["kickoff","completion"].includes(kind)&&!selectedProject)} onClick={()=>void draftWithAI()}>{aiPending?<Loader2 className="mr-1.5 h-4 w-4 animate-spin"/>:<Sparkles className="mr-1.5 h-4 w-4"/>}{aiPending?"Drafting…":"Draft with AI"}</Button>
+     <p className="text-xs text-muted-foreground">Shares client and project names, status and email activity metadata with the configured AI provider. Your existing email text and addresses are not included.</p>
+     {aiError&&<p role="alert" className="text-xs text-destructive">{aiError}</p>}
+     {aiSuggestion&&<div className="space-y-2"><p className="break-words text-sm font-medium">{aiSuggestion.subject}</p><p className="whitespace-pre-wrap break-words text-sm">{aiSuggestion.body}</p><p className="text-xs text-muted-foreground">Review the suggested draft before replacing your message. Nothing is sent automatically.</p><div className="flex flex-wrap gap-2"><Button type="button" size="sm" disabled={!!attempt||pending} onClick={()=>{setDraft(aiSuggestion);setAiSuggestion(null);}}>Use draft</Button><Button type="button" size="sm" variant="ghost" onClick={()=>setAiSuggestion(null)}>Discard</Button></div></div>}
+    </div>
     <OrdoField label="Subject" htmlFor="compose-subject"><Input id="compose-subject" maxLength={200} disabled={!!attempt} value={message.subject} onChange={e=>setDraft({...message,subject:e.target.value})}/></OrdoField>
     <OrdoField label="Message" htmlFor="compose-message"><OrdoTextarea id="compose-message" maxLength={10000} rows={7} disabled={!!attempt} value={message.body} onChange={e=>setDraft({...message,body:e.target.value})}/></OrdoField>
     <EmailPreview brand={branded} subject={message.subject} body={message.body}/>
     {automationOwnsDraft&&<p role="status" className="rounded-small border border-border bg-muted/40 p-3 text-xs text-muted-foreground">This lifecycle email is already scheduled or has been handled by automation. Use a custom email if you need to send a separate message.</p>}
     {attempt&&<p className="text-xs text-muted-foreground">This send may already have been accepted. Retrying checks the same request, without sending a duplicate.</p>}
-    <Button type="button" disabled={pending||!eligible} onClick={()=>void send()}>{pending?"Sending…":attempt?"Check / retry same request":"Send email now"}</Button>
+    <Button type="button" disabled={pending||aiPending||!eligible} onClick={()=>void send()}>{pending?"Sending…":attempt?"Check / retry same request":"Send email now"}</Button>
     {attempt&&!pending&&<Button type="button" variant="ghost" onClick={()=>{setAttempt(null);setComposer(false);setDraft(null);}}>Close and review history</Button>}
    </>}
   </div>}

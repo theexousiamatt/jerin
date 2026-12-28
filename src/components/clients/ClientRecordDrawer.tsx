@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ClientEmailPanel } from "@/components/clients/ClientEmail";
-import { Loader2 } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { OrdoDrawer } from "@/components/ordo/OrdoDrawer";
 import { OrdoField } from "@/components/ordo/OrdoField";
@@ -65,6 +65,7 @@ export function ClientRecordDrawer({ open, onOpenChange, client, projects, initi
         </OrdoField>
       </form>
       {client && <section className="mt-8 space-y-3 border-t border-border pt-5">
+        <Button asChild variant="outline" className="w-full"><Link to={"/ask-jerin?client="+client.id} onClick={()=>onOpenChange(false)}><Sparkles className="mr-2 h-4 w-4"/>Ask Jerin about this client</Link></Button>
         <h3 className="text-sm font-semibold">Projects ({projects.length})</h3>
         {projects.length === 0 ? <p className="text-sm text-muted-foreground">No projects linked to this client yet.</p> :
           <div className="divide-y divide-border rounded-small border border-border">

@@ -1,37 +1,38 @@
-import { safeReturnPath } from "@/lib/authReturn";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
 import { friendlyAuthError } from "./authErrors";
 
 type Provider = "google" | "github";
 
 /** Shared social sign-in handler for all auth screens. */
-export function useSocialAuth(returnTo = "/") {
+export function useSocialAuth() {
   const [pending, setPending] = useState<Provider | null>(null);
 
   const signIn = async (provider: Provider) => {
     setPending(provider);
     try {
       if (provider === "google") {
-        const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, {
-          headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        const result = await lovable.auth.signInWithOAuth("google", {
+          redirect_uri: window.location.origin,
         });
-        if (!response.ok) throw new Error("Could not check sign-in availability.");
-        const settings = await response.json();
-        if (!settings.external?.google) {
-          toast.info("Google sign-in is coming soon. Use your email to continue.");
+        if (result.error) {
+          toast.error(friendlyAuthError(result.error));
           setPending(null);
           return;
         }
-      }
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo: new URL(safeReturnPath(returnTo), window.location.origin).toString() },
-      });
-      if (error) {
-        toast.error(friendlyAuthError(error));
-        setPending(null);
+        if (result.redirected) return;
+        window.location.assign("/");
+      } else {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: "github",
+          options: { redirectTo: window.location.origin },
+        });
+        if (error) {
+          toast.error(friendlyAuthError(error));
+          setPending(null);
+        }
       }
     } catch (err) {
       toast.error(friendlyAuthError(err));

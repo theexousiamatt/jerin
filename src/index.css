@@ -91,36 +91,36 @@
 }
 
 /* ============================================================
-   Jerin application theme
+   Ordo Client OS — scoped light design system.
    Applied only within `.client-os` so the rest of the
-   application keeps its defaults. All colors use HSL.
+   (dark Midnight Indigo) app is untouched. All colors HSL.
    ============================================================ */
-:is(.client-os, .jerin-portal-surface) {
-  --background: 31 29% 96%;
-  --foreground: 17.3 96.3% 10.6%;
+.client-os {
+  --background: 220 16% 95%;          /* #F0F2F5 app bg */
+  --foreground: 210 8% 11%;           /* #1A1D1F primary text */
 
   --card: 0 0% 100%;                  /* #FFFFFF panels */
-  --card-foreground: 17.3 96.3% 10.6%;
+  --card-foreground: 210 8% 11%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 17.3 96.3% 10.6%;
+  --popover-foreground: 210 8% 11%;
 
-  /* Espresso primary and warm supporting tones. */
-  --primary: 17.3 96.3% 10.6%;
+  /* Ordo brand primary — #002726 used strategically as a system color */
+  --primary: 178 100% 8%;            /* #002726 */
   --primary-foreground: 0 0% 100%;
-  --primary-hover: 24 77% 17%;
-  --primary-active: 17 96% 8%;
-  --primary-surface: 36 50% 95%;
-  --primary-border: 32 34% 84%;
-  --primary-text: 26 43% 22%;
+  --primary-hover: 178 100% 12%;     /* hover on primary actions */
+  --primary-active: 177 100% 6%;     /* pressed/active primary */
+  --primary-surface: 180 30% 96%;    /* subtle selected/tinted bg */
+  --primary-border: 178 26% 84%;     /* tinted borders on brand surfaces */
+  --primary-text: 178 90% 12%;       /* brand-colored text on light bg */
 
-  --secondary: 34 36% 94%;
-  --secondary-foreground: 26 43% 22%;
+  --secondary: 220 14% 96%;           /* hover/active surface */
+  --secondary-foreground: 210 8% 11%;
 
-  --muted: 30 24% 95%;
-  --muted-foreground: 21 17% 40%;
+  --muted: 220 14% 96%;
+  --muted-foreground: 213 6% 47%;     /* #6F767E secondary text */
 
-  --accent: 17.3 96.3% 10.6%;
+  --accent: 178 100% 8%;             /* brand accent (focus, active) */
   --accent-foreground: 0 0% 100%;
 
   --destructive: 0 72% 51%;
@@ -132,18 +132,18 @@
   --warning: 32 95% 44%;
   --warning-foreground: 0 0% 100%;
 
-  --border: 32 26% 89%;
-  --input: 32 26% 89%;
-  --ring: 29 46% 43%;
+  --border: 0 0% 94%;                 /* #EFEFEF */
+  --input: 0 0% 94%;
+  --ring: 178 100% 8%;               /* brand focus ring */
 
   /* AI experience — subtle brand-derived tint */
-  --ai-surface: 37 53% 96%;
-  --ai-border: 35 32% 85%;
-  --ai-text: 26 43% 22%;
-  --ai-glow: 29 46% 43%;
+  --ai-surface: 180 32% 97%;
+  --ai-border: 178 24% 86%;
+  --ai-text: 178 80% 16%;
+  --ai-glow: 178 100% 8%;
 
   /* Sidebar — strongest branded surface */
-  --sidebar-brand: 17.3 96.3% 10.6%; /* #351001 */
+  --sidebar-brand: 178 100% 8%;      /* #002726 background */
   --sidebar-ink: 0 0% 100%;          /* white logo + active text */
 
   /* tertiary text */
@@ -171,56 +171,4 @@
 
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
-}
-
-
-/* Navigation sheets are portalled outside the workspace theme. */
-.client-os.jerin-navigation-sheet {
-  background-color: hsl(var(--sidebar-brand));
-  color: white;
-  font-family: "Circular Std", "DM Sans", "Avenir Next", system-ui, sans-serif;
-  overflow-y: auto;
-}
-
-.jerin-navigation-sheet nav a {
-  color: rgb(255 255 255 / 0.88);
-  font-weight: 500;
-}
-
-.jerin-navigation-sheet nav a[aria-current="page"] {
-  color: white;
-  font-weight: 700;
-}
-
-.jerin-navigation-sheet [data-sheet-close] {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: 50%;
-  background-color: rgb(255 255 255 / 0.12);
-  color: white;
-  opacity: 1;
-}
-
-.jerin-navigation-sheet [data-sheet-close]:focus-visible {
-  outline: 2px solid #d0ac71;
-  outline-offset: 2px;
-}
-
-/* Mobile navigation shares the desktop sidebar's breakpoint.
-   Structural spacers in each shell reserve safe-area space for page content. */
-@media (max-width: 1023px) {
-  /* Keep editing surfaces clear when the mobile keyboard or a modal is open. */
-  body:has(input:focus, textarea:focus, [contenteditable="true"]:focus) .mobile-bottom-nav,
-  body:has([role="dialog"][data-state="open"]) .mobile-bottom-nav {
-    display: none;
-  }
-}
-
-.jerin-portal-surface:not(.jerin-navigation-sheet) {
-  --background: 34 48% 98%;
-  --popover: 34 48% 98%;
-  background-color: hsl(var(--popover));
-  color: hsl(var(--popover-foreground));
 }

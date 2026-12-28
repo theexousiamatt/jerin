@@ -39,6 +39,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      clients: {
+        Row: {
+          id: string
+          workspace_id: string
+          name: string
+          email: string | null
+          contact_name: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          name: string
+          email?: string | null
+          contact_name?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          name?: string
+          email?: string | null
+          contact_name?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clients_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       activity: {
         Row: {
           actor_id: string | null
@@ -1046,6 +1087,7 @@ export type Database = {
         Row: {
           archived_at: string | null
           client_id: string | null
+          client_record_id: string | null
           cover_image_key: string | null
           created_at: string
           created_by: string | null
@@ -1066,6 +1108,7 @@ export type Database = {
         Insert: {
           archived_at?: string | null
           client_id?: string | null
+          client_record_id?: string | null
           cover_image_key?: string | null
           created_at?: string
           created_by?: string | null
@@ -1086,6 +1129,7 @@ export type Database = {
         Update: {
           archived_at?: string | null
           client_id?: string | null
+          client_record_id?: string | null
           cover_image_key?: string | null
           created_at?: string
           created_by?: string | null
@@ -1104,6 +1148,13 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "projects_client_record_workspace_fkey"
+            columns: ["workspace_id", "client_record_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["workspace_id", "id"]
+          },
           {
             foreignKeyName: "projects_client_id_fkey"
             columns: ["client_id"]
@@ -1474,6 +1525,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      jerin_create_project: {
+        Args: {
+          _workspace_id: string
+          _name: string
+          _description: string | null
+          _client_id: string | null
+          _client_record_id: string | null
+          _start_date: string | null
+          _due_date: string | null
+          _owner_id: string
+          _member_ids: string[]
+          _client_user_ids: string[]
+          _plan_items: Json
+        }
+        Returns: Database["public"]["Tables"]["projects"]["Row"][]
+      }
       duplicate_ordo_task: {
         Args: { _task_id: string; _copy_assignees?: boolean }
         Returns: string

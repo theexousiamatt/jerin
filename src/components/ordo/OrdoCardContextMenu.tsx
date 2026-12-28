@@ -11,10 +11,9 @@ import {
   Tag,
   Link2,
   FolderInput,
-  Circle,
-  CheckCircle2,
 } from "lucide-react";
 import { OrdoContextMenu, OrdoOverflowMenu, type OrdoMenuConfig } from "./OrdoMenu";
+import { TASK_COLUMNS, type TaskStatus } from "@/lib/projectConstants";
 import type { TaskRow } from "@/hooks/useProjectData";
 import type { ProjectMemberProfile } from "@/hooks/useProjects";
 
@@ -33,8 +32,7 @@ export interface TaskMenuHandlers {
   onEditMembers: (task: TaskRow) => void;
   /** Open the anchored due-date popover. */
   onEditDueDate: (task: TaskRow) => void;
-  onToggleCompleted: (task: TaskRow) => void;
-  onMoveStage?: (task: TaskRow, stageId: string) => void;
+  onMoveStatus: (task: TaskRow, status: TaskStatus) => void;
   /** Move to another project (only shown when targets are provided). */
   onMoveProject?: (task: TaskRow, projectId: string) => void;
   onDuplicate: (task: TaskRow) => void;
@@ -45,17 +43,18 @@ export interface TaskMenuHandlers {
 
 /**
  * Canonical task action menu. Production-ready actions only — quick editing
- * is available on the board and in the drawer through shared editing actions.
+ * lives on the board via inline popovers; the drawer is reserved for deep work.
  */
 export function buildTaskMenuConfig(
   task: TaskRow,
   h: TaskMenuHandlers,
   moveTargets: TaskMoveTarget[] = [],
-  stages: {id:string;name:string}[] = [],
 ): OrdoMenuConfig {
-  const stageTargets = stages.filter(stage=>stage.id!==task.stage_id)
-    .map(stage=>({ id:`move-stage-${stage.id}`, label:stage.name,
-      onSelect:()=>h.onMoveStage?.(task,stage.id) }));
+  const statusSub = TASK_COLUMNS.filter((c) => c.id !== task.status).map((c) => ({
+    id: `move-${c.id}`,
+    label: c.title,
+    onSelect: () => h.onMoveStatus(task, c.id),
+  }));
 
   const moveItem = {
     id: "move-to",
@@ -65,7 +64,7 @@ export function buildTaskMenuConfig(
     submenu:
       h.onMoveProject && moveTargets.length > 0
         ? [
-            ...stageTargets,
+            ...statusSub,
             {
               id: "move-project",
               label: "Another project",
@@ -77,7 +76,7 @@ export function buildTaskMenuConfig(
               })),
             },
           ]
-        : stageTargets,
+        : statusSub,
   };
 
   return [
@@ -85,9 +84,6 @@ export function buildTaskMenuConfig(
       id: "primary",
       items: [
         { id: "open", label: "Open task", icon: PanelRightOpen, shortcut: "↵", onSelect: () => h.onOpen(task) },
-        { id: "complete", label: task.completed_at ? "Reopen task" : "Mark complete",
-          icon: task.completed_at ? Circle : CheckCircle2,
-          onSelect:()=>h.onToggleCompleted(task) },
         { id: "rename", label: "Rename", icon: Pencil, shortcut: "E", onSelect: () => h.onRename(task) },
         { id: "labels", label: "Labels", icon: Tag, shortcut: "L", onSelect: () => h.onEditLabels(task) },
         { id: "members", label: "Members", icon: Users, shortcut: "A", onSelect: () => h.onEditMembers(task) },
@@ -111,17 +107,15 @@ export function OrdoCardContextMenu({
   task,
   handlers,
   moveTargets,
-  stages,
   children,
 }: {
   task: TaskRow;
   handlers: TaskMenuHandlers;
   moveTargets?: TaskMoveTarget[];
-  stages?: {id:string;name:string}[];
   children: ReactNode;
 }) {
   return (
-    <OrdoContextMenu config={buildTaskMenuConfig(task, handlers, moveTargets, stages)}>{children}</OrdoContextMenu>
+    <OrdoContextMenu config={buildTaskMenuConfig(task, handlers, moveTargets)}>{children}</OrdoContextMenu>
   );
 }
 
@@ -129,14 +123,12 @@ export function OrdoCardOverflowMenu({
   task,
   handlers,
   moveTargets,
-  stages,
   trigger,
 }: {
   task: TaskRow;
   handlers: TaskMenuHandlers;
   moveTargets?: TaskMoveTarget[];
-  stages?: {id:string;name:string}[];
   trigger: ReactNode;
 }) {
-  return <OrdoOverflowMenu config={buildTaskMenuConfig(task, handlers, moveTargets, stages)} trigger={trigger} />;
+  return <OrdoOverflowMenu config={buildTaskMenuConfig(task, handlers, moveTargets)} trigger={trigger} />;
 }

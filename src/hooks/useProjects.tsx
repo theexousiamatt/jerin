@@ -17,6 +17,7 @@ export interface ProjectRow {
   name: string;
   description: string | null;
   client_id: string | null;
+  client_record_id?: string | null;
   status: ProjectStatus;
   health: ProjectHealth;
   progress: number;
@@ -154,6 +155,7 @@ export interface CreateProjectInput {
   name: string;
   description?: string;
   client_id?: string | null;
+  client_record_id?: string | null;
   start_date?: string | null;
   due_date?: string | null;
   member_ids: string[];
@@ -172,76 +174,28 @@ export function useCreateProject() {
     mutationFn: async (input: CreateProjectInput): Promise<ProjectRow> => {
       if (!workspaceId || !user) throw new Error("No active workspace.");
 
-      const { data: project, error } = await supabase
-        .from("projects")
-        .insert({
-          workspace_id: workspaceId,
-          name: input.name,
-          description: input.description ?? null,
-          client_id: input.client_id ?? null,
-          start_date: input.start_date ?? null,
-          due_date: input.due_date ?? null,
-          owner_id: input.owner_id ?? user.id,
-          created_by: user.id,
-          status: "active",
-          health: "on_track",
-        })
-        .select()
-        .single();
+      const { data, error } = await supabase.rpc("jerin_create_project", {
+        _workspace_id: workspaceId,
+        _name: input.name,
+        _description: input.description ?? null,
+        _client_id: input.client_id ?? null,
+        _client_record_id: input.client_record_id ?? null,
+        _start_date: input.start_date ?? null,
+        _due_date: input.due_date ?? null,
+        _owner_id: input.owner_id ?? user.id,
+        _member_ids: input.member_ids,
+        _client_user_ids: input.client_user_ids,
+        _plan_items: (input.plan_items ?? []).map(item => ({
+          type: item.type,
+          title: item.title,
+          description: item.description ?? null,
+          priority: item.priority ?? null,
+          due_offset_days: item.due_offset_days ?? null,
+        })),
+      }).single();
       if (error) throw error;
-      const created = project as ProjectRow;
-
-      // Build membership rows (de-duped), owner always included.
-      const ownerId = input.owner_id ?? user.id;
-      const rows = new Map<string, ProjectMemberRole>();
-      rows.set(ownerId, "owner");
-      input.member_ids.forEach((id) => {
-        if (!rows.has(id)) rows.set(id, "member");
-      });
-      input.client_user_ids.forEach((id) => rows.set(id, "client"));
-      const memberRows = Array.from(rows.entries()).map(([uid, role]) => ({
-        workspace_id: workspaceId,
-        project_id: created.id,
-        user_id: uid,
-        role,
-      }));
-      const { error: memberError } = await supabase.from("project_members").insert(memberRows);
-      if (memberError) throw memberError;
-
-      // Materialize AI plan items (milestones + tasks) if provided.
-      const items = input.plan_items ?? [];
-      const milestones = items.filter((i) => i.type === "milestone");
-      const tasks = items.filter((i) => i.type === "task");
-      const dayMs = 86_400_000;
-      const offset = (d?: number) =>
-        d != null ? new Date(Date.now() + d * dayMs).toISOString() : null;
-
-      if (milestones.length) {
-        await supabase.from("milestones").insert(
-          milestones.map((m) => ({
-            workspace_id: workspaceId,
-            project_id: created.id,
-            title: m.title,
-            description: m.description ?? null,
-            due_date: offset(m.due_offset_days),
-            status: "pending",
-          })),
-        );
-      }
-      if (tasks.length) {
-        await supabase.from("tasks").insert(
-          tasks.map((t, idx) => ({
-            workspace_id: workspaceId,
-            project_id: created.id,
-            title: t.title,
-            description: t.description ?? null,
-            status: "backlog",
-            position: idx,
-            created_by: user.id,
-          })),
-        );
-      }
-      return created;
+      if (!data) throw new Error("Project creation could not be confirmed.");
+      return data as ProjectRow;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["projects", workspaceId] });
@@ -256,6 +210,7 @@ export interface UpdateProjectInput {
   description?: string | null;
   due_date?: string | null;
   client_id?: string | null;
+  client_record_id?: string | null;
   status?: ProjectStatus;
   owner_id?: string | null;
 }

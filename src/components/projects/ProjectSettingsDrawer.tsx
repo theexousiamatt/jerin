@@ -18,6 +18,8 @@ import {
 import { projectCovers, type ProjectCoverId } from "@/lib/projectCovers";
 import { ProjectCoverPicker } from "./ProjectCoverPicker";
 import { PROJECT_STATUSES } from "@/lib/projectConstants";
+import { useClients } from "@/hooks/useClients";
+import { useWorkspace } from "@/hooks/useWorkspace";
 
 interface Props {
   open: boolean;
@@ -31,6 +33,9 @@ interface Props {
 export function ProjectSettingsDrawer({ open, onOpenChange, project, canManage }: Props) {
   const { data: members = [] } = useWorkspaceMembers();
   const updateProject = useUpdateProject();
+  const { role } = useWorkspace();
+  const canManageClients = role === "owner" || role === "manager";
+  const { data: clientRecords = [], isLoading: clientsLoading, isError: clientsError } = useClients();
 
   const [cover, setCover] = useState<ProjectCoverId | null>(null);
   const [name, setName] = useState(project.name);
@@ -39,6 +44,7 @@ export function ProjectSettingsDrawer({ open, onOpenChange, project, canManage }
     project.due_date ? new Date(project.due_date) : undefined,
   );
   const [clientId, setClientId] = useState(project.client_id ?? "none");
+  const [clientRecordId, setClientRecordId] = useState(project.client_record_id ?? "none");
   const [status, setStatus] = useState(project.status);
   const [ownerId, setOwnerId] = useState(project.owner_id ?? "");
 
@@ -50,6 +56,7 @@ export function ProjectSettingsDrawer({ open, onOpenChange, project, canManage }
       setDescription(project.description ?? "");
       setDueDate(project.due_date ? new Date(project.due_date) : undefined);
       setClientId(project.client_id ?? "none");
+      setClientRecordId(project.client_record_id ?? "none");
       setStatus(project.status);
       setOwnerId(project.owner_id ?? "");
     }
@@ -98,6 +105,7 @@ export function ProjectSettingsDrawer({ open, onOpenChange, project, canManage }
         description: description.trim() || null,
         due_date: dueDate ? format(dueDate, "yyyy-MM-dd") : null,
         client_id: clientId && clientId !== "none" ? clientId : null,
+        ...(canManageClients && !clientsLoading && !clientsError ? { client_record_id: clientRecordId === "none" ? null : clientRecordId } : {}),
         status,
         owner_id: ownerId || null,
       });
@@ -167,7 +175,10 @@ export function ProjectSettingsDrawer({ open, onOpenChange, project, canManage }
         <OrdoField label="Due date">
           <OrdoDatePicker value={dueDate} onChange={canManage ? setDueDate : () => {}} placeholder="No due date" />
         </OrdoField>
-        <OrdoField label="Client" hint={clientMembers.length ? undefined : "No clients in this workspace yet."}>
+        {canManageClients && <OrdoField label="Client" hint={clientsError ? "Client records unavailable." : undefined}>
+          <OrdoSelect value={clientRecordId} onValueChange={setClientRecordId} disabled={!canManage || clientsLoading || clientsError} options={[{ value: "none", label: "No client" }, ...clientRecords.map(c => ({ value: c.id, label: c.name }))]} />
+        </OrdoField>}
+        <OrdoField label="Client portal user" hint={clientMembers.length ? undefined : "Optional — manage portal invitations separately."}>
           <OrdoSelect
             value={clientId}
             onValueChange={setClientId}

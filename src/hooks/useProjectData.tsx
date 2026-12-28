@@ -18,15 +18,11 @@ export interface TaskRow {
   title: string;
   description: string | null;
   status: TaskStatus;
-  /** Optional for legacy mocks; populated by the stage migration in production. */
-  stage_id?: string | null;
   position: number;
   assignee_id: string | null;
   created_by: string | null;
   due_date: string | null;
   archived_at: string | null;
-  /** Explicit task completion; never inferred from stage names or legacy status. */
-  completed_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -40,18 +36,7 @@ export interface MilestoneRow {
   status: MilestoneStatus;
 }
 
-export interface DeliverableSource {
-  attachment_url: string | null;
-  attachment_path: string | null;
-  attachment_name: string | null;
-  project_file_id: string | null;
-  version_label: string | null;
-}
-
-export const DELIVERABLE_FILE_BUCKET = "deliverable-files";
-
-export interface DeliverableRow extends DeliverableSource {
-  task_id: string | null;
+export interface DeliverableRow {
   id: string;
   project_id: string;
   title: string;
@@ -280,7 +265,6 @@ export function useSetTaskAssignees(projectId: string) {
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["task-assignees", projectId] });
-      void qc.invalidateQueries({ queryKey: ["work-tasks"] });
       qc.invalidateQueries({ queryKey: ["project-tasks", projectId] });
     },
   });
@@ -319,8 +303,6 @@ export function useProjectMilestones(projectId?: string) {
   });
 }
 
-export const DELIVERABLE_FIELDS = "id, project_id, title, description, status, requires_approval, approved_at, created_at, task_id, project_file_id, attachment_url, attachment_path, attachment_name, version_label";
-
 export function useProjectDeliverables(projectId?: string) {
   return useQuery({
     queryKey: ["project-deliverables", projectId],
@@ -328,7 +310,7 @@ export function useProjectDeliverables(projectId?: string) {
     queryFn: async (): Promise<DeliverableRow[]> => {
       const { data, error } = await supabase
         .from("deliverables")
-        .select(DELIVERABLE_FIELDS)
+        .select("id, project_id, title, description, status, requires_approval, approved_at, created_at")
         .eq("project_id", projectId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -342,57 +324,20 @@ export function useCreateDeliverable(projectId: string) {
   const { currentWorkspace } = useWorkspace();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
-      title: string;
-      description?: string;
-      requiresApproval: boolean;
-      taskId?: string;
-      version?: string;
-      source?: { kind: "upload"; file: File } | { kind: "link"; url: string } | { kind: "project"; fileId: string; name: string };
-    }) => {
-      if (!currentWorkspace || !user) throw new Error("No active workspace.");
-      const source = input.source;
-      let path: string | null = null;
-      if (source?.kind === "upload") {
-        if (!source.file.size || source.file.size > 50 * 1024 * 1024) throw new Error("Choose a file between 1 byte and 50 MB.");
-        path = `${projectId}/${crypto.randomUUID()}`;
-        const { error } = await supabase.storage.from(DELIVERABLE_FILE_BUCKET).upload(path, source.file, {
-          upsert: false, contentType: "application/octet-stream",
-        });
-        if (error) throw new Error(error.message);
-      }
+    mutationFn: async (input: { title: string; description?: string; requiresApproval: boolean }) => {
+      if (!currentWorkspace) throw new Error("No active workspace.");
       const { error } = await supabase.from("deliverables").insert({
         project_id: projectId,
         workspace_id: currentWorkspace.id,
         title: input.title,
-        description: input.description || null,
+        description: input.description ?? null,
         status: "draft",
         requires_approval: input.requiresApproval,
-        created_by: user.id,
-        task_id: input.taskId,
-        version_label: input.version || null,
-        project_file_id: source?.kind === "project" ? source.fileId : null,
-        attachment_url: source?.kind === "link" ? source.url : null,
-        attachment_name: source?.kind === "upload" ? source.file.name : source?.kind === "project" ? source.name : null,
-        attachment_path: path,
+        created_by: user?.id ?? null,
       });
-      if (error) {
-        if (path) await supabase.storage.from(DELIVERABLE_FILE_BUCKET).remove([path]);
-        throw new Error(error.message);
-      }
+      if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["project-deliverables", projectId] }),
-  });
-}
-
-export function useProjectReviewers(projectId: string) {
-  return useQuery({
-    queryKey: ["project-reviewers", projectId],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("list_project_reviewers", { _project_id: projectId });
-      if (error) throw error;
-      return data ?? [];
-    },
   });
 }
 
@@ -400,30 +345,27 @@ export function useUpdateDeliverableStatus(projectId: string) {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, action }: { id: string; action: "request" | "sign-off" }) => {
-      if (action === "request") {
-        const { error } = await supabase.rpc("request_deliverable_review", { _id: id });
-        if (error) throw new Error(error.message);
-        return;
+    mutationFn: async (input: { id: string; status: DeliverableStatus }) => {
+      const patch: {
+        status: DeliverableStatus;
+        approved_at?: string;
+        approved_by?: string | null;
+      } = { status: input.status };
+      if (input.status === "approved") {
+        patch.approved_at = new Date().toISOString();
+        patch.approved_by = user?.id ?? null;
       }
-      if (!user) throw new Error("Sign in to record studio sign-off.");
-      const { data, error } = await supabase.from("deliverables")
-        .update({ status: "approved", approved_at: new Date().toISOString(), approved_by: user.id })
-        .eq("id", id)
-        .eq("project_id", projectId)
-        .eq("requires_approval", false)
-        .eq("status", "draft")
-        .select("id")
-        .maybeSingle();
-      if (error) throw new Error(error.message);
-      if (!data) throw new Error("This deliverable changed. Refresh and try again.");
+      const { error } = await supabase
+        .from("deliverables")
+        .update(patch)
+        .eq("id", input.id);
+      if (error) throw error;
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["studio-dashboard"] });
-      return qc.invalidateQueries({ queryKey: ["project-deliverables", projectId] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["project-deliverables", projectId] }),
   });
 }
+
+
 
 export function useProjectActivity(projectId?: string, limit = 20) {
   return useQuery({
@@ -448,22 +390,20 @@ export function useCreateTask(projectId: string, workspaceId: string) {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { title: string; status?: TaskStatus; stage_id?: string | null }) => {
+    mutationFn: async (input: { title: string; status: TaskStatus }) => {
       const existing = qc.getQueryData<TaskRow[]>(["project-tasks", projectId]) ?? [];
-      const position = existing.filter((t) => input.stage_id ? t.stage_id===input.stage_id : !t.stage_id).length;
+      const position = existing.filter((t) => t.status === input.status).length;
       const { error } = await supabase.from("tasks").insert({
         workspace_id: workspaceId,
         project_id: projectId,
         title: input.title,
-        status: input.status ?? "todo", // legacy field only; no workflow semantics
-        stage_id: input.stage_id ?? null,
+        status: input.status,
         position,
         created_by: user?.id ?? null,
       });
       if (error) throw error;
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["work-tasks"] });
       qc.invalidateQueries({ queryKey: ["project-tasks", projectId] });
       qc.invalidateQueries({ queryKey: ["project-activity", projectId] });
     },
@@ -492,11 +432,8 @@ export function useUpdateTask(projectId: string) {
       toast.error("Couldn't save your change. Please try again.");
     },
     onSettled: () => {
-      void qc.invalidateQueries({ queryKey: ["work-tasks"] });
       qc.invalidateQueries({ queryKey: ["project-tasks", projectId] });
       qc.invalidateQueries({ queryKey: ["project-activity", projectId] });
-      qc.invalidateQueries({ queryKey: ["project", projectId] });
-      qc.invalidateQueries({ queryKey: ["projects"] });
     },
   });
 }
@@ -506,10 +443,10 @@ export function useUpdateTask(projectId: string) {
 export function useReorderTasks(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (updates: { id: string; stage_id?: string | null; position: number }[]) => {
+    mutationFn: async (updates: { id: string; status: TaskStatus; position: number }[]) => {
       const results = await Promise.all(
         updates.map((u) =>
-          supabase.from("tasks").update({ stage_id: u.stage_id ?? null, position: u.position }).eq("id", u.id).eq("project_id",projectId),
+          supabase.from("tasks").update({ status: u.status, position: u.position }).eq("id", u.id),
         ),
       );
       const failed = results.find((r) => r.error);
@@ -517,7 +454,6 @@ export function useReorderTasks(projectId: string) {
     },
     onError: () => {
       // Roll back to the server's truth.
-      void qc.invalidateQueries({ queryKey: ["work-tasks"] });
       qc.invalidateQueries({ queryKey: ["project-tasks", projectId] });
     },
     onSuccess: () => {
@@ -530,64 +466,35 @@ export function useDeleteTask(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data, error } = await supabase.from("tasks")
-        .delete().eq("id", id).eq("project_id", projectId).select("id");
+      const { error } = await supabase.from("tasks").delete().eq("id", id);
       if (error) throw error;
-      // RLS may silently match zero rows. Never imply that deletion succeeded.
-      if (!data?.length) {
-        throw new Error("Task not found or you don't have permission to delete it.");
-      }
     },
-    onSuccess: () => {
-      void Promise.all([
-        qc.invalidateQueries({ queryKey: ["work-tasks"] }),
-        qc.invalidateQueries({ queryKey: ["project-tasks", projectId] }),
-        qc.invalidateQueries({ queryKey: ["project-subtasks", projectId] }),
-        qc.invalidateQueries({ queryKey: ["task-label-map", projectId] }),
-        qc.invalidateQueries({ queryKey: ["task-assignees", projectId] }),
-        qc.invalidateQueries({ queryKey: ["project-activity", projectId] }),
-        qc.invalidateQueries({ queryKey: ["project", projectId] }),
-        qc.invalidateQueries({ queryKey: ["projects"] }),
-      ]);
-    },
-    onError: (error: Error) => toast.error(
-      error.message.includes("Task not found")
-        ? error.message
-        : "Couldn't delete this task. No other tasks were changed.",
-    ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["project-tasks", projectId] }),
   });
 }
 
-/**
- * Duplicate within one database transaction: description, due date, stage,
- * checklist progress, project label assignments, and all chosen assignees.
- * The copy is deliberately NOT marked complete even if the source is.
- */
-export function useDuplicateTask(projectId: string) {
+/** Duplicate a task into the same column, just after the original. */
+export function useDuplicateTask(projectId: string, workspaceId: string) {
+  const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (task: { id: string; copyAssignee?: boolean }): Promise<string> => {
-      const { data, error } = await supabase.rpc("duplicate_ordo_task", {
-        _task_id: task.id,
-        _copy_assignees: task.copyAssignee !== false,
+    mutationFn: async (task: TaskRow & { copyAssignee?: boolean }) => {
+      const existing = qc.getQueryData<TaskRow[]>(["project-tasks", projectId]) ?? [];
+      const position = existing.filter((t) => t.status === task.status).length;
+      const { error } = await supabase.from("tasks").insert({
+        workspace_id: workspaceId,
+        project_id: projectId,
+        title: `${task.title} (Copy)`,
+        description: task.description,
+        status: task.status,
+        position,
+        assignee_id: task.copyAssignee === false ? null : task.assignee_id,
+        due_date: task.due_date,
+        created_by: user?.id ?? null,
       });
       if (error) throw error;
-      if (!data) throw new Error("The copied task could not be confirmed.");
-      return data;
     },
-    onSuccess: () => {
-      void Promise.all([
-        qc.invalidateQueries({ queryKey: ["work-tasks"] }),
-        qc.invalidateQueries({ queryKey: ["project-tasks", projectId] }),
-        qc.invalidateQueries({ queryKey: ["project-subtasks", projectId] }),
-        qc.invalidateQueries({ queryKey: ["task-label-map", projectId] }),
-        qc.invalidateQueries({ queryKey: ["task-assignees", projectId] }),
-        qc.invalidateQueries({ queryKey: ["project-activity", projectId] }),
-        qc.invalidateQueries({ queryKey: ["project", projectId] }),
-        qc.invalidateQueries({ queryKey: ["projects"] }),
-      ]);
-    },
-    onError: () => toast.error("Couldn't duplicate this task. Nothing was copied. Please try again."),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["project-tasks", projectId] }),
   });
 }
 
@@ -603,7 +510,6 @@ export function useArchiveTask(projectId: string) {
       if (error) throw error;
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["work-tasks"] });
       qc.invalidateQueries({ queryKey: ["project-tasks", projectId] });
       qc.invalidateQueries({ queryKey: ["project-activity", projectId] });
     },
@@ -618,10 +524,7 @@ export function useBulkUpdateTasks(projectId: string) {
       const { error } = await supabase.from("tasks").update(patch).in("id", ids);
       if (error) throw error;
     },
-    onSuccess: () => Promise.all([
-      qc.invalidateQueries({ queryKey: ["project-tasks", projectId] }),
-      qc.invalidateQueries({ queryKey: ["work-tasks"] }),
-    ]),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["project-tasks", projectId] }),
   });
 }
 
@@ -633,9 +536,6 @@ export function useBulkDeleteTasks(projectId: string) {
       const { error } = await supabase.from("tasks").delete().in("id", ids);
       if (error) throw error;
     },
-    onSuccess: () => Promise.all([
-      qc.invalidateQueries({ queryKey: ["project-tasks", projectId] }),
-      qc.invalidateQueries({ queryKey: ["work-tasks"] }),
-    ]),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["project-tasks", projectId] }),
   });
 }

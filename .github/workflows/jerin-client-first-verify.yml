@@ -1,0 +1,23 @@
+name: Verify Jerin client-first foundation (no deployment)
+on:
+  push:
+    branches: [codex/jerin-client-first-20261228]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc -p tsconfig.app.json --noEmit
+      - run: npm run test -- --reporter=default
+      - run: npm run verify:access:local
+      - run: npm run build

@@ -26,14 +26,14 @@ export function ClientHeader({ title, subtitle }: ClientHeaderProps) {
             >
               <Menu className="h-5 w-5" />
             </SheetTrigger>
-            <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#351001]/80">
+            <SheetContent side="left" className="w-[280px] border-none bg-transparent p-0">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <ClientSidebar onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
 
           <div className="min-w-0">
-            <h1 className="break-words text-2xl font-semibold tracking-tight">{title}</h1>
+            <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
             {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}
           </div>
         </div>

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { DeliverableSource } from "@/hooks/useProjectData";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { scopedSelect } from "@/lib/workspaceScope";
 
@@ -24,15 +23,12 @@ export interface ClientProject {
 }
 
 export interface ActionItem {
-  source?: DeliverableSource;
   id: string;
   title: string;
   status: TaskStatus;
   due_date: string | null;
   project_id: string;
   project_name: string;
-  description: string | null;
-  created_at: string;
 }
 
 export interface ActivityEntry {
@@ -63,7 +59,7 @@ export function useClientProjects() {
       const { data: projects, error } = await scopedSelect(
         "projects",
         workspaceId,
-        "id, name, description, status, health, progress, due_date",
+        "id, name, description, status, progress, due_date",
       ).order("created_at", { ascending: false });
       if (error) throw error;
 
@@ -88,7 +84,6 @@ export function useClientProjects() {
 
       return list.map((p) => ({
         ...p,
-        status: p.status === "completed" ? "done" : p.status === "draft" ? "planning" : p.health,
         phase: phaseByProject.get(p.id) ?? null,
       })) as ClientProject[];
     },
@@ -109,23 +104,20 @@ async function projectNameMap(
 }
 
 /** Tasks needing client attention (approvals / change requests). */
-export function useActionItems(projectId?: string) {
+export function useActionItems() {
   const { currentWorkspace } = useWorkspace();
   const workspaceId = currentWorkspace?.id;
   return useQuery({
-    queryKey: ["client-actions", workspaceId, projectId],
+    queryKey: ["client-actions", workspaceId],
     enabled: !!workspaceId,
     queryFn: async (): Promise<ActionItem[]> => {
-      let query = scopedSelect(
-        "deliverables",
+      const { data, error } = await scopedSelect(
+        "tasks",
         workspaceId,
-        "id, title, description, created_at, status, project_id, project_file_id, attachment_url, attachment_path, attachment_name, version_label",
+        "id, title, status, due_date, project_id",
       )
-        .eq("status", "submitted")
-        .eq("requires_approval", true)
-        .order("created_at", { ascending: true });
-      if (projectId) query = query.eq("project_id", projectId);
-      const { data, error } = await query;
+        .in("status", ["awaiting_approval", "changes_requested"])
+        .order("due_date", { ascending: true, nullsFirst: false });
       if (error) throw error;
       const rows = data ?? [];
       const names = await projectNameMap(
@@ -135,19 +127,10 @@ export function useActionItems(projectId?: string) {
       return rows.map((t) => ({
         id: t.id,
         title: t.title,
-        status: "awaiting_approval" as TaskStatus,
-        due_date: null,
+        status: t.status as TaskStatus,
+        due_date: t.due_date,
         project_id: t.project_id,
         project_name: names.get(t.project_id) ?? "Project",
-        description: t.description ?? null,
-        created_at: t.created_at,
-        source: {
-          project_file_id: t.project_file_id,
-          attachment_url: t.attachment_url,
-          attachment_path: t.attachment_path,
-          attachment_name: t.attachment_name,
-          version_label: t.version_label,
-        },
       }));
     },
   });

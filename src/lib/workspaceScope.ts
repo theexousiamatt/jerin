@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
  */
 export const WORKSPACE_SCOPED_TABLES = [
   "projects",
+  "clients",
   "tasks",
   "milestones",
   "deliverables",

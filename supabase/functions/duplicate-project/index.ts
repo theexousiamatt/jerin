@@ -73,6 +73,7 @@ Deno.serve(async (req) => {
         name: opts.name,
         description: opts.copySettings ? source.description : null,
         client_id: opts.copyClient ? source.client_id : null,
+        client_record_id: opts.copyClient ? source.client_record_id : null,
         status: "draft",
         health: opts.copySettings ? source.health : "on_track",
         visibility: opts.copySettings ? source.visibility : "workspace",

@@ -1,5 +1,9 @@
 import { useInvitationProjects } from "@/hooks/useInvitationProjects";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useClients, type ClientRecord } from "@/hooks/useClients";
+import { useProjects } from "@/hooks/useProjects";
+import { ClientRecordDrawer } from "@/components/clients/ClientRecordDrawer";
+import { Input } from "@/components/ui/input";
 import { Users, Plus, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -29,6 +33,12 @@ export default function Clients() {
   const { members, invitations, loading, busy, inviteMembers } = useTeam();
   const [inviteOpen, setInviteOpen] = useState(false);
   const invitationProjects = useInvitationProjects(inviteOpen);
+  const records = useClients();
+  const projects = useProjects();
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<ClientRecord | null>(null);
+  const [search, setSearch] = useState("");
+  useEffect(() => { setRecordOpen(false); setSelectedClient(null); setSearch(""); }, [currentWorkspace?.id]);
 
   const canInvite = role === "owner" || role === "manager";
 
@@ -41,6 +51,12 @@ export default function Clients() {
     [invitations],
   );
 
+  const visibleRecords = (records.data ?? []).filter(c => [c.name, c.email, c.contact_name].some(v => v?.toLowerCase().includes(search.trim().toLowerCase())));
+  const openNewClient = () => { setSelectedClient(null); setRecordOpen(true); };
+  const relatedProjects = (projects.data ?? []).filter(p => p.client_record_id === selectedClient?.id);
+
+  if (!canInvite) return <EmptyState icon={Users} title="Client access restricted" description="Only workspace owners and managers can manage client records." />;
+
   return (
     <div>
       <PageHeader
@@ -48,22 +64,33 @@ export default function Clients() {
         description="Manage the people and businesses you work with."
         actions={
           canInvite ? (
-            <Button onClick={() => setInviteOpen(true)}>
-              <Plus className="mr-1.5 h-4 w-4" /> Invite client
+            <Button onClick={openNewClient}>
+              <Plus className="mr-1.5 h-4 w-4" /> New client
             </Button>
           ) : undefined
         }
       />
 
+      <section className="mb-8 space-y-4">
+        <Input aria-label="Search clients" placeholder="Search clients…" value={search} onChange={e => setSearch(e.target.value)} className="max-w-md" />
+        {records.isLoading ? <LoadingList rows={3} /> : records.isError ? <div className="rounded-small border border-border p-4 text-sm"><p>Client records could not be loaded.</p><Button className="mt-2" size="sm" variant="outline" onClick={() => records.refetch()}>Try again</Button></div> : visibleRecords.length ? (
+          <Card className="divide-y divide-border">
+            {visibleRecords.map(client => <button key={client.id} type="button" onClick={() => { setSelectedClient(client); setRecordOpen(true); }} className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Avatar className="h-10 w-10"><AvatarFallback>{initials(client.name, client.email)}</AvatarFallback></Avatar>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{client.name}</span><span className="block truncate text-xs text-muted-foreground">{client.email ?? client.contact_name ?? "No contact details"}</span></span>
+              <span className="shrink-0 text-xs text-muted-foreground">{projects.isLoading || projects.isError ? "—" : (projects.data ?? []).filter(p => p.client_record_id === client.id).length + " projects"}</span>
+            </button>)}
+          </Card>
+        ) : search.trim() ? <p className="py-6 text-center text-sm text-muted-foreground">No matching clients.</p> : <EmptyState icon={Users} title="Add your first client" description="Keep track of clients and their projects, even if they never sign in to Jerin." actionLabel="New client" onAction={openNewClient} />}
+      </section>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-5"><h2 className="text-sm font-semibold">Client portal access</h2><Button variant="outline" size="sm" onClick={() => setInviteOpen(true)}>Invite to portal</Button></div>
       {loading ? (
         <LoadingList rows={4} />
       ) : clients.length === 0 && pendingClients.length === 0 ? (
         <EmptyState
           icon={Users}
-          title="No clients yet"
-          description="Invite clients to give them a polished portal for progress, deliverables, and approvals."
-          actionLabel={canInvite ? "Invite a client" : undefined}
-          onAction={canInvite ? () => setInviteOpen(true) : undefined}
+          title="No portal invitations"
+          description="Inviting a client is optional. Portal access is separate from the client record."
         />
       ) : (
         <div className="space-y-6">
@@ -112,6 +139,7 @@ export default function Clients() {
         </div>
       )}
 
+      <ClientRecordDrawer key={currentWorkspace?.id} open={recordOpen} onOpenChange={setRecordOpen} client={selectedClient} projects={relatedProjects} />
       <InviteMemberDrawer
         projects={invitationProjects.data} projectsLoading={invitationProjects.isLoading} projectsError={invitationProjects.isError}
         initialRole="client"

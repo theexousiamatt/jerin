@@ -20,7 +20,7 @@ const Email = ({
   url = APP_URL,
 }: Props) => (
   <OrdoEmailLayout
-    siteName="Jerin"
+    siteName="Ordo"
     categoryLabel="Deliverable approved"
     preview={`${deliverableTitle} was approved`}
   >

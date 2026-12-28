@@ -14,11 +14,11 @@ interface OnboardingShellProps {
 }
 
 function OrdoMark() {
-  return <OrdoIcon tone="light" className="h-9 w-9" title="Jerin" />;
+  return <OrdoIcon tone="light" className="h-9 w-9" title="Ordo" />;
 }
 
 /**
- * OnboardingShell — canonical two-column onboarding layout for Jerin OS.
+ * OnboardingShell — canonical two-column onboarding layout for Ordo OS.
  * Desktop: left identity/stepper sidebar + right premium panel.
  * Mobile: stacked, with a horizontal progress indicator.
  * Reusable for feature introductions, AI onboarding, and module walkthroughs.
@@ -58,7 +58,7 @@ export function OnboardingShell({
         >
           <div className="flex flex-1 flex-col p-6 sm:p-8">{children}</div>
           {footer && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-5 sm:px-8">
+            <div className="flex items-center justify-between gap-3 border-t border-border px-6 py-5 sm:px-8">
               {footer}
             </div>
           )}

@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { useClients } from "@/hooks/useClients";
+import { projectClientSelection } from "@/lib/clientSelection";
 import { useCreateProject, useProjects, useWorkspaceMembers } from "@/hooks/useProjects";
 import { useAssignableMembers } from "@/hooks/useProjectData";
 import { useProjectStages } from "@/hooks/useProjectStages";
@@ -76,6 +78,7 @@ export function JerinCreateFlow() {
   const { data: projects = [] } = useProjects();
   const { data: members = [] } = useWorkspaceMembers();
   const createProject = useCreateProject();
+  const { data: clientRecords = [] } = useClients();
 
   const [view, setView] = useState<View>("closed");
   const [saving, setSaving] = useState(false);
@@ -130,14 +133,15 @@ export function JerinCreateFlow() {
     }
     setSaving(true);
     try {
+      const selection = projectClientSelection(clientId);
       const created = await createProject.mutateAsync({
         name: name.trim(),
         description: description.trim() || undefined,
-        client_id: clientId || null,
+        ...selection,
         start_date: startDate || null,
         due_date: projectDue || null,
         member_ids: [],
-        client_user_ids: [],
+        client_user_ids: selection.client_id ? [selection.client_id] : [],
       });
       if (workflow === "template") {
         const { data: present, error: readError } = await supabase
@@ -302,8 +306,10 @@ export function JerinCreateFlow() {
           <Field label="Project name *"><input className="jcf-input" required maxLength={120}
             placeholder="e.g. Ivy Website Redesign" value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <Field label="Client (optional)"><SelectField value={clientId} onChange={setClientId} placeholder="Select a client">
+            <option value="none">No client</option>
+            {clientRecords.map(client => <option key={client.id} value={"record:" + client.id}>{client.name}</option>)}
             {members.filter((member) => member.role === "client").map((member) => (
-              <option key={member.user_id} value={member.user_id}>{member.full_name ?? member.email ?? "Client"}</option>
+              <option key={member.user_id} value={"portal:" + member.user_id}>{member.full_name ?? member.email ?? "Client"} (portal)</option>
             ))}
           </SelectField></Field>
           <Field label="Description (optional)"><textarea className="jcf-input jcf-textarea"

@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { useClients } from "@/hooks/useClients";
+import { clientRecordOption, projectClientSelection } from "@/lib/clientSelection";
 import {
   useCreateProject,
   useWorkspaceMembers,
@@ -34,6 +36,7 @@ export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
   const { currentWorkspace } = useWorkspace();
   const { data: members = [] } = useWorkspaceMembers();
   const createProject = useCreateProject();
+  const { data: clientRecords = [] } = useClients();
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
@@ -79,12 +82,12 @@ export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
 
   const clientOptions = useMemo(
     () =>
-      clientMembers.map((m) => ({
-        value: m.user_id,
+      [{ value: "none", label: "No client" }, ...clientRecords.map(clientRecordOption), ...clientMembers.map((m) => ({
+        value: "portal:" + m.user_id,
         label: m.full_name ?? m.email ?? "Unknown",
-        description: m.email ?? undefined,
-      })),
-    [clientMembers],
+        description: "Portal user",
+      }))],
+    [clientMembers, clientRecords],
   );
 
   const reset = () => {
@@ -145,14 +148,15 @@ export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
       return;
     }
     try {
+      const selection = projectClientSelection(clientId);
       const project = await createProject.mutateAsync({
         name: name.trim(),
         description: description.trim() || undefined,
-        client_id: clientId || null,
+        ...selection,
         start_date: startDate ? format(startDate, "yyyy-MM-dd") : null,
         due_date: dueDate ? format(dueDate, "yyyy-MM-dd") : null,
         member_ids: memberIds,
-        client_user_ids: clientId ? [clientId] : [],
+        client_user_ids: selection.client_id ? [selection.client_id] : [],
         owner_id: ownerId || user?.id || null,
         plan_items: planItems.length ? planItems : undefined,
       });
@@ -218,13 +222,13 @@ export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
                 placeholder="What is this project about?"
               />
             </OrdoField>
-            <OrdoField label="Client" hint={clientOptions.length ? undefined : "No clients in this workspace yet."}>
+            <OrdoField label="Client" hint={clientOptions.length > 1 ? undefined : "You can link a client later."}>
               <OrdoSelect
                 value={clientId}
                 onValueChange={setClientId}
                 options={clientOptions}
                 placeholder="Select a client (optional)"
-                disabled={clientOptions.length === 0}
+                disabled={clientOptions.length <= 1}
               />
             </OrdoField>
           </OrdoFormSection>

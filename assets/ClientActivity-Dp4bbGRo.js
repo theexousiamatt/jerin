@@ -1,0 +1,1 @@
+import{j as t}from"./index-SmecNQ09.js";import{C as i}from"./ClientHeader-CmVuvd9j.js";import{A as e}from"./ActivityFeed-V98dLEG6.js";function n(){return t.jsxs(t.Fragment,{children:[t.jsx(i,{title:"Activity",subtitle:"A trail of everything happening across your projects."}),t.jsx(e,{limit:30})]})}export{n as default};

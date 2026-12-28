@@ -1,0 +1,1 @@
+import{j as e}from"./index-SmecNQ09.js";import{C as t}from"./ClientHeader-CmVuvd9j.js";import{A as r}from"./ActionCenter-Buv1YCPw.js";import{C as i}from"./ClientReviewHistory-C2QBPeFs.js";function l(){return e.jsxs(e.Fragment,{children:[e.jsx(t,{title:"Approvals",subtitle:"Review and sign off on deliverables."}),e.jsx(r,{}),e.jsx(i,{})]})}export{l as default};

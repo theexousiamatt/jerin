@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Loader2, Sparkles, X } from "lucide-react";
 import { format } from "date-fns";
@@ -28,11 +28,12 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated?: (projectId: string) => void;
+  initialClientId?: string;
 }
 
 const STEPS = ["Basics", "Timeline", "Team", "AI planning"] as const;
 
-export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
+export function CreateProjectDrawer({ open, onOpenChange, onCreated, initialClientId }: Props) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { currentWorkspace } = useWorkspace();
@@ -44,6 +45,7 @@ export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [clientId, setClientId] = useState<string>("");
+  useEffect(()=>{if(open&&initialClientId)setClientId("record:"+initialClientId);},[open,initialClientId]);
   const [startDate, setStartDate] = useState<Date>();
   const [dueDate, setDueDate] = useState<Date>();
   const [memberIds, setMemberIds] = useState<string[]>([]);
@@ -181,7 +183,7 @@ export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
       description="Plan work, set a timeline, and bring your team together."
       className="sm:max-w-xl"
       footer={
-        <div className="flex w-full items-center justify-between">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
           <Button
             variant="ghost"
             onClick={() => (step === 0 ? close(false) : setStep((s) => s - 1))}
@@ -189,7 +191,7 @@ export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
           >
             {step === 0 ? "Cancel" : "Back"}
           </Button>
-          {isLast ? (
+          {step===0 ? <div className="ml-auto flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setStep(1)} disabled={!canContinue||createProject.isPending}>Add details</Button><Button onClick={handleSubmit} disabled={!canContinue||createProject.isPending}>{createProject.isPending&&<Loader2 className="mr-1.5 h-4 w-4 animate-spin"/>}Create project</Button></div> : isLast ? (
             <Button onClick={handleSubmit} disabled={createProject.isPending}>
               {createProject.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
               Create project
@@ -291,7 +293,7 @@ export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
               type="button"
               variant="outline"
               onClick={generatePlan}
-              disabled={generating || (!aiTasks && !aiMilestones && !aiTimeline)}
+              disabled={generating || (!aiTasks && !aiMilestones)}
               className="w-full border-[hsl(var(--ai-border))] bg-[hsl(var(--ai-surface))] text-[hsl(var(--ai-text))] hover:bg-[hsl(var(--ai-surface))]/70"
             >
               {generating ? (

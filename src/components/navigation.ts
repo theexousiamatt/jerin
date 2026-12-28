@@ -22,9 +22,9 @@ export interface NavItem {
 
 export const navItems: NavItem[] = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard, end: true, roles: ["owner", "manager", "member", "client"] },
+  { title: "Clients", url: "/clients", icon: Users, roles: ["owner", "manager"] },
   { title: "Projects", url: "/projects", icon: FolderKanban, roles: ["owner", "manager", "member", "client"] },
   { title: "Tasks", url: "/tasks", icon: CheckSquare, roles: ["owner", "manager", "member"] },
-  { title: "Clients", url: "/clients", icon: Users, roles: ["owner", "manager"] },
   { title: "Ask Jerin", url: "/ask-jerin", icon: Sparkles, roles: ["owner", "manager"] },
   { title: "Team", url: "/team", icon: UserCog, roles: ["owner", "manager"] },
   { title: "Inbox", url: "/inbox", icon: Inbox, roles: ["owner", "manager", "member"] },

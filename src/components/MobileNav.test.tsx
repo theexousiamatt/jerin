@@ -36,6 +36,13 @@ describe("mobile footer navigation", () => {
     expect(indicator).toHaveStyle("--nav-index: 3");
   });
 
+  it("prioritizes Clients for managing roles", () => {
+    render(<MemoryRouter initialEntries={["/clients"]}><MobileNav audience="studio" clientFirst/></MemoryRouter>);
+    const nav=screen.getByRole("navigation",{name:"Studio mobile navigation"});
+    expect(within(nav).getAllByRole("link").map(link=>link.textContent)).toEqual(["Home","Clients","Projects","Inbox"]);
+    expect(within(nav).getByRole("link",{name:"Clients"})).toHaveAttribute("aria-current","page");
+  });
+
   it("shows Home / Projects / Deliverables / Approvals for clients, including pending approvals", () => {
     render(
       <MemoryRouter initialEntries={["/client/approvals"]}>

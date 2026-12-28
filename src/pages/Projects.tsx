@@ -1,6 +1,6 @@
 import { addDays, format } from "date-fns";
 import { workRangeStart } from "@/lib/myTasks";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { matchesDashboardProject } from "@/lib/studioDashboard";
 import { FolderKanban, Plus, CalendarDays, MoreHorizontal } from "lucide-react";
@@ -55,6 +55,9 @@ export default function Projects() {
   const { data: projects, isLoading, isError, refetch } = useProjects({ includeArchived: showArchived || mobileFilter === "archived" });
   const visibleProjects = focus ? projects?.filter(project => matchesDashboardProject(project, focus, rangeStart)) : projects;
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [initialClientId,setInitialClientId]=useState<string|undefined>();
+  const newRequested=searchParams.get("new")==="1";const requestedClient=searchParams.get("client");
+  useEffect(()=>{if(newRequested){setInitialClientId(requestedClient??undefined);setDialogOpen(true);}},[newRequested,requestedClient]);
   const [settingsProject, setSettingsProject] = useState<ProjectRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProjectRow | null>(null);
   const [duplicateTarget, setDuplicateTarget] = useState<ProjectRow | null>(null);
@@ -175,7 +178,8 @@ export default function Projects() {
 
       <CreateProjectDrawer
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        initialClientId={initialClientId}
+        onOpenChange={open=>{setDialogOpen(open);if(!open){setInitialClientId(undefined);if(newRequested)setSearchParams(prev=>{const next=new URLSearchParams(prev);next.delete("new");next.delete("client");return next;},{replace:true});}}}
         onCreated={(id) => navigate(`/projects/${id}`)}
       />
 

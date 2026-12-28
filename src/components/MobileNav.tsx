@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { matchPath, NavLink, useLocation } from "react-router-dom";
-import { CheckCheck, FolderKanban, House, Package } from "lucide-react";
+import { CheckCheck, FolderKanban, House, Package, Users } from "lucide-react";
 import { useActionItems } from "@/hooks/useClientDashboard";
 import { cn } from "@/lib/utils";
 import "@/styles/jerin-mobile-nav.css";
@@ -12,6 +12,8 @@ const studioItems = [
   { title: "Inbox", url: "/inbox", icon: "inbox", end: false },
 ] as const;
 
+const managerItems = [studioItems[0], {title:"Clients",url:"/clients",icon:"clients",end:false}, studioItems[1], studioItems[3]] as const;
+
 const clientItems = [
   { title: "Home", url: "/client", icon: House, end: true },
   { title: "Projects", url: "/client/projects", icon: FolderKanban, end: false },
@@ -19,9 +21,10 @@ const clientItems = [
   { title: "Approvals", url: "/client/approvals", icon: CheckCheck, end: false },
 ] as const;
 
-function StudioMobileNav() {
+function StudioMobileNav({clientFirst=false}:{clientFirst?:boolean}) {
   const { pathname } = useLocation();
-  const activeIndex = studioItems.findIndex(({ url, end }) => matchPath({ path: url, end }, pathname));
+  const items=clientFirst?managerItems:studioItems;
+  const activeIndex = items.findIndex(({ url, end }) => matchPath({ path: url, end }, pathname));
 
   return (
     <nav aria-label="Studio mobile navigation" className="mobile-bottom-nav jerin-mobile-nav lg:hidden">
@@ -32,14 +35,10 @@ function StudioMobileNav() {
           data-visible={activeIndex >= 0}
           style={{ "--nav-index": Math.max(activeIndex, 0) } as CSSProperties}
         />
-        {studioItems.map(({ title, url, icon, end }) => (
+        {items.map(({ title, url, icon, end }) => (
           <li key={url} className="jerin-mobile-nav-item">
             <NavLink to={url} end={end} aria-label={title} className="jerin-mobile-nav-link">
-              <span
-                aria-hidden="true"
-                className="jerin-mobile-nav-icon"
-                style={{ maskImage: `url("/jenri/navigation/${icon}.svg")` }}
-              />
+              {icon==="clients"?<Users aria-hidden="true" className="h-[17px] w-[17px] shrink-0"/>:<span aria-hidden="true" className="jerin-mobile-nav-icon" style={{maskImage:`url("/jenri/navigation/${icon}.svg")`}}/>}
               <span className="jerin-mobile-nav-label">{title}</span>
             </NavLink>
           </li>
@@ -120,6 +119,6 @@ function ClientMobileNav() {
   );
 }
 
-export function MobileNav({ audience }: { audience: "studio" | "client" }) {
-  return audience === "studio" ? <StudioMobileNav /> : <ClientMobileNav />;
+export function MobileNav({ audience,clientFirst=false }: { audience: "studio" | "client";clientFirst?:boolean }) {
+  return audience === "studio" ? <StudioMobileNav clientFirst={clientFirst} /> : <ClientMobileNav />;
 }

@@ -13,6 +13,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 
 function AppShell() {
   const { collapsed } = useSidebarCollapse();
+  const {role}=useWorkspace();
   const { pathname } = useLocation();
   const projectDetailPage = /^\/projects\/[^/]+\/?$/.test(pathname);
   const jerinMobilePage = pathname === "/projects" || pathname === "/";
@@ -39,7 +40,7 @@ function AppShell() {
             className={cn("jerin-mobile-nav-clearance shrink-0 lg:hidden", jerinMobilePage && "max-lg:hidden")}
           />
         </div>
-        <MobileNav audience="studio" />
+        <MobileNav audience="studio" clientFirst={role==="owner"||role==="manager"}/>
         <JerinCreateFlow />
       </div>
     </div>

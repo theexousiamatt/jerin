@@ -1,5 +1,6 @@
 import { format, parseISO } from "date-fns";
 import { useState } from "react";
+import { ClientRelationshipOverview } from "@/components/clients/ClientRelationshipOverview";
 import { Link, useNavigate } from "react-router-dom";
 import { useWorkTasks } from "@/hooks/useWorkTasks";
 import { filterWorkTasks } from "@/lib/myTasks";
@@ -184,6 +185,7 @@ export function JerinHomeMobile({ workspaceName, overview, isLoading, isError, o
           </Link>)}
         </div>
       </section>
+      <div className="px-1"><ClientRelationshipOverview/></div>
       <Attention overview={overview} from={from} />
       <section className="jhm-projects-section" aria-labelledby="jhm-projects-heading">
         <div className="jhm-projects-header">

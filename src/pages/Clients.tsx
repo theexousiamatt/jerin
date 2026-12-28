@@ -44,9 +44,11 @@ export default function Clients() {
   const [params, setParams] = useSearchParams();
   const targetClient = params.get("client");
   const targetProject = params.get("project");
+  const newClient = params.get("new")==="1";
   useEffect(() => { setRecordOpen(false); setSelectedClient(null); setSearch(""); setSettingsOpen(false); }, [currentWorkspace?.id]);
   useEffect(() => { if (!targetClient) return; const match = records.data?.find(c => c.id === targetClient); if (match) { setSelectedClient(match); setRecordOpen(true); } }, [targetClient, records.data]);
 
+  useEffect(()=>{if(newClient){setSelectedClient(null);setRecordOpen(true);}},[newClient,currentWorkspace?.id]);
   const canInvite = role === "owner" || role === "manager";
 
   const clients = useMemo(
@@ -59,7 +61,7 @@ export default function Clients() {
   );
 
   const visibleRecords = (records.data ?? []).filter(c => [c.name, c.email, c.contact_name].some(v => v?.toLowerCase().includes(search.trim().toLowerCase())));
-  const openNewClient = () => { setSelectedClient(null); setRecordOpen(true); };
+  const openNewClient = () => { setParams({new:"1"},{replace:true});setSelectedClient(null); setRecordOpen(true); };
   const relatedProjects = (projects.data ?? []).filter(p => p.client_record_id === selectedClient?.id);
 
   if (!canInvite) return <EmptyState icon={Users} title="Client access restricted" description="Only workspace owners and managers can manage client records." />;
@@ -146,7 +148,7 @@ export default function Clients() {
         </div>
       )}
 
-      <ClientRecordDrawer key={`${currentWorkspace?.id}:${selectedClient?.id ?? "new"}:${targetProject ?? ""}`} open={recordOpen} onOpenChange={open => { setRecordOpen(open); if (!open && targetClient) setParams({}, {replace:true}); }} client={selectedClient} projects={relatedProjects} initialProjectId={targetClient === selectedClient?.id ? targetProject : null} />
+      <ClientRecordDrawer key={`${currentWorkspace?.id}:${selectedClient?.id ?? "new"}:${targetProject ?? ""}`} open={recordOpen} onOpenChange={open => { setRecordOpen(open); if (!open && (targetClient||newClient)) setParams({}, {replace:true}); }} client={selectedClient} projects={relatedProjects} onSaved={record=>{setSelectedClient(record);setRecordOpen(true);setParams({client:record.id},{replace:true});}} initialProjectId={targetClient === selectedClient?.id ? targetProject : null} />
       <ClientEmailSettings key={currentWorkspace?.id} open={settingsOpen} onOpenChange={setSettingsOpen} />
       <InviteMemberDrawer
         projects={invitationProjects.data} projectsLoading={invitationProjects.isLoading} projectsError={invitationProjects.isError}

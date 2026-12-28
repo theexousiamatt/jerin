@@ -1,0 +1,60 @@
+name: Jerin staging static build
+on:
+  push:
+    branches: [codex/jerin-client-first-20261228]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: jerin-staging-static
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/codex/jerin-client-first-20261228'
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: https://hvnstyscziykayzadnzn.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_0lKSJH7IZzMg2VTpniGSvw_LASDlX2Z
+      VITE_SUPABASE_ANON_KEY: sb_publishable_0lKSJH7IZzMg2VTpniGSvw_LASDlX2Z
+      VITE_SUPABASE_PROJECT_ID: hvnstyscziykayzadnzn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test
+      - run: npm run verify:access:local
+      - run: npm run build
+      - name: Verify isolated build and prevent indexing
+        run: |
+          grep -R -l 'hvnstyscziykayzadnzn' dist/assets
+          if grep -R -l 'ilvqopsvyacegotplstw' dist; then echo 'Production project found in staging output'; exit 1; fi
+          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+          sed -i 's|<head>|<head><meta name="robots" content="noindex,nofollow">|' dist/index.html
+          cat > dist/.htaccess <<'EOF'
+          Options -Indexes
+          RewriteEngine On
+          RewriteCond %{REQUEST_FILENAME} !-f
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteRule . /index.html [L]
+          EOF
+          printf '%s\n' "$GITHUB_SHA" > dist/staging-version.txt
+      - name: Publish only to staging static branch
+        run: |
+          git config user.name 'Jerin staging CI'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          target="$RUNNER_TEMP/jerin-stage"
+          if git ls-remote --exit-code origin refs/heads/codex/jerin-staging-static; then
+            git fetch origin refs/heads/codex/jerin-staging-static
+            git worktree add --detach "$target" FETCH_HEAD
+          else
+            git worktree add --detach "$target" HEAD
+            git -C "$target" checkout --orphan staging-artifact
+          fi
+          git -C "$target" rm -rf --ignore-unmatch .
+          cp -a dist/. "$target/"
+          git -C "$target" add -A
+          git -C "$target" commit -m "Jerin staging $GITHUB_SHA"
+          git -C "$target" push origin HEAD:refs/heads/codex/jerin-staging-static

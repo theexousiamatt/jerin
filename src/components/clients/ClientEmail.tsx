@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Mail, ImagePlus, Sparkles, Loader2 } from "lucide-react";
+import { Tabs,TabsList,TabsTrigger,TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { OrdoDrawer } from "@/components/ordo/OrdoDrawer";
@@ -82,17 +83,17 @@ function SettingsForm({initial}:{initial:{brand:Brand;templates:Record<EmailKind
   }catch{toast.error("Could not save template.");}finally{setBusy(false);}
  };
  const vars={client_name:"Alex",business_name:brand.sender_name,project_name:"Website redesign"};
- return <div className="space-y-6">
-  <ClientAutomationSettings/>
-  <section className="space-y-4">
+ return <Tabs defaultValue="brand" className="space-y-5">
+  <TabsList className="grid h-auto w-full grid-cols-3"><TabsTrigger value="brand">Brand</TabsTrigger><TabsTrigger value="templates">Templates</TabsTrigger><TabsTrigger value="automations">Automations</TabsTrigger></TabsList>
+  <TabsContent value="brand" className="space-y-4">
    <h3 className="text-sm font-semibold">Business branding</h3>
    <OrdoField label="Business name" htmlFor="email-business"><Input id="email-business" maxLength={100} value={brand.sender_name} onChange={e=>setBrand(p=>({...p,sender_name:e.target.value}))}/></OrdoField>
    <OrdoField label="Brand color" htmlFor="email-accent"><div className="flex items-center gap-3"><input id="email-accent" type="color" className="h-10 w-14 rounded border border-border bg-card p-1" value={brand.accent_color} onChange={e=>setBrand(p=>({...p,accent_color:e.target.value}))}/><span className="text-sm text-muted-foreground">{brand.accent_color.toUpperCase()}</span></div></OrdoField>
    <OrdoField label="Logo" htmlFor="email-logo"><div className="flex items-center gap-3 rounded-lg border border-dashed border-border p-3">{validLogo(brand.logo_data) ? <img src={brand.logo_data!} alt="Business logo" className="h-14 w-20 object-contain"/> : <ImagePlus className="h-8 w-8 text-muted-foreground"/>}<div className="min-w-0 flex-1"><input id="email-logo" type="file" accept="image/png,image/jpeg" disabled={busy||fileBusy} className="w-full text-xs" onChange={e=>void upload(e.target.files?.[0])}/><p className="mt-1 text-xs text-muted-foreground">PNG or JPEG, up to 200 KB.</p></div>{brand.logo_data&&<Button variant="ghost" size="sm" onClick={()=>setBrand(p=>({...p,logo_data:null}))}>Remove</Button>}</div></OrdoField>
    <p className="text-xs text-muted-foreground">Emails use Jerin’s configured sending address with your business name. Custom verified sending addresses are not available yet.</p>
    <Button disabled={busy||fileBusy||!brand.sender_name.trim()} onClick={saveBrand}>Save branding</Button>
-  </section>
-  <section className="space-y-4 border-t border-border pt-5">
+  </TabsContent>
+  <TabsContent value="templates" className="space-y-4">
    <h3 className="text-sm font-semibold">Email templates</h3>
    <OrdoField label="Template" htmlFor="email-template"><OrdoSelect id="email-template" value={kind} onValueChange={value=>setKind(value as EmailKind)} options={emailKinds.map(k=>({value:k,label:emailLabels[k]}))}/></OrdoField>
    <OrdoField label="Subject" htmlFor="template-subject"><Input id="template-subject" maxLength={200} value={template.subject} onChange={e=>update({subject:e.target.value})}/></OrdoField>
@@ -100,8 +101,9 @@ function SettingsForm({initial}:{initial:{brand:Brand;templates:Record<EmailKind
    <p className="text-xs text-muted-foreground">Personalize with {"{{client_name}}"}, {"{{business_name}}"} and {"{{project_name}}"}.</p>
    <EmailPreview brand={brand} subject={personalise(template.subject,vars)} body={personalise(template.body,vars)}/>
    <Button disabled={busy||!template.body.trim()||!template.subject.trim()} onClick={saveTemplate}>Save template</Button>
-  </section>
- </div>;
+  </TabsContent>
+  <TabsContent value="automations"><ClientAutomationSettings/></TabsContent>
+ </Tabs>;
 }
 export function ClientEmailPanel({client,projects,initialProjectId}:{client:ClientRecord;projects:ProjectRow[];initialProjectId?:string|null}) {
  const settings=useEmailSettings(); const {currentWorkspace,role}=useWorkspace(); const qc=useQueryClient();
@@ -145,7 +147,7 @@ export function ClientEmailPanel({client,projects,initialProjectId}:{client:Clie
   }catch(e){toast.error(e instanceof Error?e.message:"Sending could not be confirmed.");}
   finally{setPending(false);void qc.invalidateQueries({queryKey:["client-email-history",workspaceId,client.id]});void qc.invalidateQueries({queryKey:["client-email-automation-jobs",workspaceId]});}
  }
- return <section className="mt-8 space-y-4 border-t border-border pt-5">
+ return <section className="space-y-4">
   <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Communication</h3><Button type="button" size="sm" variant="outline" disabled={pending||aiPending||!client.email||!!attempt} onClick={()=>{setComposer(p=>!p);setAiSuggestion(null);setAiError("");}}><Mail className="mr-1.5 h-4 w-4"/>{composer?"Close draft":"Send email"}</Button></div>
   {!client.email&&<p className="text-xs text-muted-foreground">Save the client's email address to send messages.</p>}
   {composer&&<div className="space-y-3 rounded-lg border border-border p-3">

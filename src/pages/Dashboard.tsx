@@ -16,6 +16,7 @@ import { activityDescription, buildStudioOverview } from "@/lib/studioDashboard"
 import type { StudioDeadline } from "@/lib/studioDashboard";
 import { dateShort, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ClientRelationshipOverview } from "@/components/clients/ClientRelationshipOverview";
 import { JerinHomeMobile } from "@/components/jenri/JerinHomeMobile";
 
 function SectionTitle({
@@ -131,7 +132,7 @@ export default function Dashboard() {
           <p className="mb-1 text-xs font-medium text-muted-foreground">{currentWorkspace?.name ?? "Workspace"}</p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">Overview</h1>
           <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
-            The work, deadlines and decisions that need your team's attention.
+            Your clients, projects and next steps in one place.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -147,6 +148,7 @@ export default function Dashboard() {
         </div>
       </header>
 
+      <ClientRelationshipOverview/>
       {isLoading ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

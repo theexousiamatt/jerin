@@ -24,3 +24,6 @@ verify_jwt = false
 
 [functions.delete-workspace]
 verify_jwt = false
+
+[functions.send-client-email]
+verify_jwt = true

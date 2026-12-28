@@ -1,5 +1,7 @@
 import { useInvitationProjects } from "@/hooks/useInvitationProjects";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ClientEmailSettings } from "@/components/clients/ClientEmail";
 import { useClients, type ClientRecord } from "@/hooks/useClients";
 import { useProjects } from "@/hooks/useProjects";
 import { ClientRecordDrawer } from "@/components/clients/ClientRecordDrawer";
@@ -38,7 +40,12 @@ export default function Clients() {
   const [recordOpen, setRecordOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<ClientRecord | null>(null);
   const [search, setSearch] = useState("");
-  useEffect(() => { setRecordOpen(false); setSelectedClient(null); setSearch(""); }, [currentWorkspace?.id]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const targetClient = params.get("client");
+  const targetProject = params.get("project");
+  useEffect(() => { if (!targetClient) return; const match = records.data?.find(c => c.id === targetClient); if (match) { setSelectedClient(match); setRecordOpen(true); } }, [targetClient, records.data]);
+  useEffect(() => { setRecordOpen(false); setSelectedClient(null); setSearch(""); setSettingsOpen(false); }, [currentWorkspace?.id]);
 
   const canInvite = role === "owner" || role === "manager";
 
@@ -64,9 +71,9 @@ export default function Clients() {
         description="Manage the people and businesses you work with."
         actions={
           canInvite ? (
-            <Button onClick={openNewClient}>
+            <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setSettingsOpen(true)}><Mail className="mr-1.5 h-4 w-4" />Email settings</Button><Button onClick={openNewClient}>
               <Plus className="mr-1.5 h-4 w-4" /> New client
-            </Button>
+            </Button></div>
           ) : undefined
         }
       />
@@ -139,7 +146,8 @@ export default function Clients() {
         </div>
       )}
 
-      <ClientRecordDrawer key={currentWorkspace?.id} open={recordOpen} onOpenChange={setRecordOpen} client={selectedClient} projects={relatedProjects} />
+      <ClientRecordDrawer key={`${currentWorkspace?.id}:${selectedClient?.id ?? "new"}:${targetProject ?? ""}`} open={recordOpen} onOpenChange={open => { setRecordOpen(open); if (!open && targetClient) setParams({}, {replace:true}); }} client={selectedClient} projects={relatedProjects} initialProjectId={targetClient === selectedClient?.id ? targetProject : null} />
+      <ClientEmailSettings key={currentWorkspace?.id} open={settingsOpen} onOpenChange={setSettingsOpen} />
       <InviteMemberDrawer
         projects={invitationProjects.data} projectsLoading={invitationProjects.isLoading} projectsError={invitationProjects.isError}
         initialRole="client"

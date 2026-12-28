@@ -170,7 +170,7 @@ export function JerinCreateFlow() {
         qc.invalidateQueries({ queryKey: ["studio-dashboard"] }),
         qc.invalidateQueries({ queryKey: ["work-tasks"] }),
       ]);
-      toast.success("Project created");
+      toast.success("Project created", selection.client_record_id ? { duration: 12000, action: { label: "Email client", onClick: () => navigate(`/clients?client=${selection.client_record_id}&project=${created.id}`) } } : undefined);
       setName("");
       setDescription("");
       setClientId("");

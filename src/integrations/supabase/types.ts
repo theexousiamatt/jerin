@@ -39,6 +39,99 @@ export type Database = {
   }
   public: {
     Tables: {
+      client_email_brand: {
+        Row: {
+          workspace_id: string
+          sender_name: string
+          accent_color: string
+          logo_data: string | null
+        }
+        Insert: {
+          workspace_id: string
+          sender_name: string
+          accent_color?: string
+          logo_data?: string | null
+        }
+        Update: {
+          workspace_id?: string
+          sender_name?: string
+          accent_color?: string
+          logo_data?: string | null
+        }
+        Relationships: []
+      }
+      client_email_templates: {
+        Row: {
+          workspace_id: string
+          kind: string
+          subject: string
+          body: string
+        }
+        Insert: {
+          workspace_id: string
+          kind: string
+          subject: string
+          body: string
+        }
+        Update: {
+          workspace_id?: string
+          kind?: string
+          subject?: string
+          body?: string
+        }
+        Relationships: []
+      }
+      client_email_history: {
+        Row: {
+          id: string
+          workspace_id: string
+          client_id: string
+          project_id: string | null
+          request_id: string
+          delivery_id: string
+          kind: string
+          recipient: string
+          subject: string
+          body: string
+          sender_name: string
+          status: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          client_id: string
+          project_id?: string | null
+          request_id: string
+          delivery_id: string
+          kind: string
+          recipient: string
+          subject: string
+          body: string
+          sender_name: string
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          client_id?: string
+          project_id?: string | null
+          request_id?: string
+          delivery_id?: string
+          kind?: string
+          recipient?: string
+          subject?: string
+          body?: string
+          sender_name?: string
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       clients: {
         Row: {
           id: string

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { ClientEmailPanel } from "@/components/clients/ClientEmail";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { OrdoDrawer } from "@/components/ordo/OrdoDrawer";
@@ -14,11 +15,12 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   client?: ClientRecord | null;
   projects: ProjectRow[];
+  initialProjectId?: string | null;
 };
 
 const emptyDraft: ClientDraft = { name: "", email: "", contact_name: "" };
 
-export function ClientRecordDrawer({ open, onOpenChange, client, projects }: Props) {
+export function ClientRecordDrawer({ open, onOpenChange, client, projects, initialProjectId }: Props) {
   const [draft, setDraft] = useState<ClientDraft>(emptyDraft);
   const save = useSaveClient();
   useEffect(() => {
@@ -72,6 +74,7 @@ export function ClientRecordDrawer({ open, onOpenChange, client, projects }: Pro
             </Link>)}
           </div>}
       </section>}
+      {client && open && <ClientEmailPanel client={client} projects={projects} initialProjectId={initialProjectId} />}
     </OrdoDrawer>
   );
 }

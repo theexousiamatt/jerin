@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Check, Loader2, Sparkles, X } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -33,6 +34,7 @@ const STEPS = ["Basics", "Timeline", "Team", "AI planning"] as const;
 
 export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { currentWorkspace } = useWorkspace();
   const { data: members = [] } = useWorkspaceMembers();
   const createProject = useCreateProject();
@@ -160,7 +162,7 @@ export function CreateProjectDrawer({ open, onOpenChange, onCreated }: Props) {
         owner_id: ownerId || user?.id || null,
         plan_items: planItems.length ? planItems : undefined,
       });
-      toast.success("Project created.");
+      toast.success("Project created.", selection.client_record_id ? { duration: 12000, action: { label: "Email client", onClick: () => navigate(`/clients?client=${selection.client_record_id}&project=${project.id}`) } } : undefined);
       reset();
       onOpenChange(false);
       onCreated?.(project.id);

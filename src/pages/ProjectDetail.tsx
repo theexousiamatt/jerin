@@ -161,6 +161,7 @@ export default function ProjectDetail() {
               <DropdownMenuItem onSelect={() => setProjectTeamOpen(true)}><Users />Manage members</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => { changeTab("board"); setStageToolsRequested(true); }}><Layers />Stages &amp; workflow</DropdownMenuItem>
             </>}
+            {(role === "owner" || role === "manager") && project.client_record_id && <DropdownMenuItem onSelect={() => navigate(`/clients?client=${project.client_record_id}&project=${project.id}`)}>Email client</DropdownMenuItem>}
             <DropdownMenuItem onSelect={() => exportProject(project, tasks)}><Download />Export project</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void handlers.onCopyLink(project)}><Link2 />Copy project link</DropdownMenuItem>
             {perms.canDuplicate && <DropdownMenuItem onSelect={() => setDuplicateOpen(true)}><Copy />Duplicate project</DropdownMenuItem>}
@@ -219,7 +220,7 @@ export default function ProjectDetail() {
             {completionLoaded && completion.total > 0 && <Progress value={completion.percent} className="h-2" />}
           </div>
           {perms.canManage && <Button variant="outline" onClick={() => setProjectTeamOpen(true)}>Add teammates</Button>}
-          {(role === "owner" || role === "manager") && <Button variant="outline" onClick={() => setInviteOpen(true)}>Invite client</Button>}
+          {(role === "owner" || role === "manager") && (project.client_record_id ? <Button variant="outline" onClick={() => navigate(`/clients?client=${project.client_record_id}&project=${project.id}`)}>Email client</Button> : <Button variant="outline" onClick={() => setInviteOpen(true)}>Invite client</Button>)}
           <ProjectOverflowMenu
             project={project as ProjectRow}
             perms={perms}

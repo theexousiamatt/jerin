@@ -14,7 +14,8 @@ CREATE TABLE public.clients (
 CREATE INDEX clients_workspace_name_idx ON public.clients(workspace_id, lower(name));
 ALTER TABLE public.clients ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.clients FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT, UPDATE ON public.clients TO authenticated;
+GRANT SELECT, INSERT ON public.clients TO authenticated;
+GRANT UPDATE (name,email,contact_name) ON public.clients TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.clients TO service_role;
 CREATE POLICY "Managers read clients" ON public.clients FOR SELECT TO authenticated
   USING (public.can_manage_workspace(workspace_id,(SELECT auth.uid())));
@@ -26,7 +27,7 @@ CREATE POLICY "Managers edit clients" ON public.clients FOR UPDATE TO authentica
 CREATE FUNCTION public.jerin_protect_client_identity() RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 BEGIN
-  IF NEW.id IS DISTINCT FROM OLD.id OR NEW.workspace_id IS DISTINCT FROM OLD.workspace_id OR NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+  IF NEW.id IS DISTINCT FROM OLD.id OR NEW.workspace_id IS DISTINCT FROM OLD.workspace_id THEN
     RAISE EXCEPTION 'Client identity cannot be changed' USING ERRCODE='42501';
   END IF;
   NEW.updated_at := now();

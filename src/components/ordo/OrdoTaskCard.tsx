@@ -4,11 +4,9 @@ import {
   MessageSquare,
   Paperclip,
   GripVertical,
+  Plus,
   AlertTriangle,
   Circle,
-  CircleDot,
-  Clock,
-  Eye,
   CheckCircle2,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -16,75 +14,8 @@ import { cn } from "@/lib/utils";
 import { dateShort, initials } from "@/lib/format";
 import { LabelBadge } from "@/components/ordo/LabelBadge";
 import type { TaskStatus } from "@/lib/projectConstants";
+import { STAGE_THEME_STYLES, resolveStageTheme, type StageTheme } from "@/lib/stageThemes";
 import type { ProjectMemberProfile } from "@/hooks/useProjects";
-
-/**
- * Status theming for OrdoTaskCard.
- * Each status drives the inner content surface, badge, progress bar and icon.
- * Palette stays inside the Ordo OS light language — calm, premium, executive.
- */
-interface StatusTheme {
-  label: string;
-  /** Tinted inner content surface. */
-  surface: string;
-  /** Status pill. */
-  pill: string;
-  /** Progress bar fill. */
-  bar: string;
-  /** Status icon color. */
-  icon: string;
-  Icon: typeof Circle;
-}
-
-const STATUS_THEME: Record<TaskStatus, StatusTheme> = {
-  backlog: {
-    label: "Backlog",
-    surface: "bg-slate-50",
-    pill: "bg-slate-100 text-slate-600",
-    bar: "bg-slate-400",
-    icon: "text-slate-400",
-    Icon: Circle,
-  },
-  todo: {
-    label: "To do",
-    surface: "bg-slate-50/70",
-    pill: "bg-slate-100 text-slate-600",
-    bar: "bg-slate-500",
-    icon: "text-slate-500",
-    Icon: CircleDot,
-  },
-  in_progress: {
-    label: "In progress",
-    surface: "bg-[hsl(178,40%,96%)]",
-    pill: "bg-[hsl(178,100%,8%)] text-white",
-    bar: "bg-[hsl(178,100%,8%)]",
-    icon: "text-[hsl(178,100%,8%)]",
-    Icon: Clock,
-  },
-  review: {
-    label: "Review",
-    surface: "bg-sky-50",
-    pill: "bg-sky-100 text-sky-700",
-    bar: "bg-sky-500",
-    icon: "text-sky-500",
-    Icon: Eye,
-  },
-  done: {
-    label: "Done",
-    surface: "bg-emerald-50",
-    pill: "bg-emerald-100 text-emerald-700",
-    bar: "bg-emerald-500",
-    icon: "text-emerald-500",
-    Icon: CheckCircle2,
-  },
-};
-
-/** Orange "blocked" treatment applied when a task is explicitly blocked. */
-const BLOCKED_THEME: Pick<StatusTheme, "surface" | "bar" | "icon"> = {
-  surface: "bg-orange-50",
-  bar: "bg-orange-500",
-  icon: "text-orange-500",
-};
 
 export interface TaskLabelChip {
   id: string;
@@ -92,28 +23,41 @@ export interface TaskLabelChip {
   color: string;
 }
 
-/** Sensible default fill when a task carries no explicit progress. */
-const DEFAULT_PROGRESS: Record<TaskStatus, number> = {
-  backlog: 0,
-  todo: 0,
-  in_progress: 50,
-  review: 80,
-  done: 100,
-};
+/** Progress is meaningful only for tasks containing at least one subtask. */
+export interface SubtaskProgress {
+  completed: number;
+  total: number;
+}
+
+export function calculateSubtaskPercent(subtasks: SubtaskProgress | undefined): number | null {
+  if (!subtasks || subtasks.total <= 0) return null;
+  const completed = Math.min(subtasks.total, Math.max(0, subtasks.completed));
+  return Math.round((completed / subtasks.total) * 100);
+}
 
 export interface OrdoTaskCardProps {
   title: string;
-  status: TaskStatus;
+  /** Kept only for older callers; workflow presentation uses stageName. */
+  status?: TaskStatus;
+  /** Explicit task completion, independent of stage location and checklist. */
+  completed?: boolean;
+  onToggleCompleted?: () => void;
   description?: string | null;
   dueDate?: string | null;
   labels?: TaskLabelChip[];
-  /** 0–100. Falls back to a status-derived default. */
-  progress?: number;
+  /** Only tasks with one or more subtasks show a progress bar. */
+  subtasks?: SubtaskProgress;
+  /** Opens the lightweight board label picker instead of task details. */
+  onEditLabels?: () => void;
   assignees?: ProjectMemberProfile[];
   commentCount?: number;
   attachmentCount?: number;
   /** Marks the card with the orange "blocked" treatment. */
   blocked?: boolean;
+  /** Inherited from the column stage. */
+  stageTheme?: StageTheme;
+  /** Visible workflow name; reporting status stays an internal compatibility field. */
+  stageName?: string;
   interactive?: boolean;
   onOpen?: () => void;
   /** When provided, replaces the title with an inline editor. */
@@ -128,15 +72,19 @@ export const OrdoTaskCard = forwardRef<HTMLDivElement, OrdoTaskCardProps>(
   (
     {
       title,
-      status,
+      completed,
+      onToggleCompleted,
       description,
       dueDate,
       labels = [],
-      progress,
+      subtasks,
+      onEditLabels,
       assignees = [],
       commentCount = 0,
       attachmentCount = 0,
       blocked,
+      stageTheme = "neutral",
+      stageName,
       interactive = true,
       onOpen,
       titleEditor,
@@ -146,13 +94,9 @@ export const OrdoTaskCard = forwardRef<HTMLDivElement, OrdoTaskCardProps>(
     },
     ref,
   ) => {
-    const theme = STATUS_THEME[status];
+    const tokens = STAGE_THEME_STYLES[resolveStageTheme(stageTheme)];
     const isBlocked = blocked ?? false;
-    const surface = isBlocked ? BLOCKED_THEME.surface : theme.surface;
-    const bar = isBlocked ? BLOCKED_THEME.bar : theme.bar;
-    const iconColor = isBlocked ? BLOCKED_THEME.icon : theme.icon;
-    const StatusIcon = isBlocked ? AlertTriangle : theme.Icon;
-    const pct = Math.max(0, Math.min(100, progress ?? DEFAULT_PROGRESS[status]));
+    const pct = calculateSubtaskPercent(subtasks);
 
 
     const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -178,30 +122,38 @@ export const OrdoTaskCard = forwardRef<HTMLDivElement, OrdoTaskCardProps>(
           className,
         )}
       >
-        <div className={cn("rounded-[16px] p-4", surface)}>
-          {/* Header: status pill */}
+        <div className={cn("rounded-[16px] border p-4 transition-colors", tokens.surface, tokens.border)}>
+          {/* Stage is a name and theme only, never a completion category. */}
           <div className="flex items-center justify-between gap-2">
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[11px] font-semibold",
-                theme.pill,
-              )}
-            >
-              <StatusIcon className={cn("h-3 w-3", theme.pill.includes("text-white") ? "" : iconColor)} />
-              {isBlocked ? "Blocked" : theme.label}
+            <span className="inline-flex min-w-0 max-w-[70%] items-center gap-1.5 rounded-pill bg-background/65 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+              {isBlocked && <AlertTriangle className="h-3 w-3 shrink-0 text-orange-600" aria-label="Task blocked" />}
+              <span className="truncate">{stageName ?? "Stage"}</span>
             </span>
-            {dragHandleProps && (
-              <button
-                {...dragHandleProps}
-                className="cursor-grab touch-none rounded-md p-0.5 text-muted-foreground/40 opacity-0 transition-opacity hover:text-muted-foreground group-hover:opacity-100"
-                aria-label="Drag task"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <GripVertical className="h-4 w-4" />
-              </button>
-            )}
+            <div className="flex shrink-0 items-center gap-1">
+              {onToggleCompleted && (
+                <button type="button"
+                  onClick={event=>{event.stopPropagation();onToggleCompleted();}}
+                  aria-label={completed ? "Reopen task" : "Mark task complete"}
+                  title={completed ? "Reopen task" : "Mark task complete"}
+                  className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {completed ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> :
+                    <Circle className="h-4 w-4" />}
+                </button>
+              )}
+              {!onToggleCompleted && completed && (
+                <span title="Task completed" aria-label="Task completed">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                </span>
+              )}
+              {dragHandleProps && (
+                <button {...dragHandleProps}
+                  className="cursor-grab touch-none rounded-md p-0.5 text-muted-foreground/40 opacity-0 transition-opacity hover:text-muted-foreground group-hover:opacity-100 focus-visible:opacity-100"
+                  aria-label="Drag task" onClick={event=>event.stopPropagation()}>
+                  <GripVertical className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
-
 
           {/* Body: title + description */}
           <div className="mt-3">
@@ -217,31 +169,55 @@ export const OrdoTaskCard = forwardRef<HTMLDivElement, OrdoTaskCardProps>(
                 {description}
               </p>
             )}
-            {labels.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1">
+            {(labels.length > 0 || onEditLabels) && (
+              <div className="mt-2 flex flex-wrap items-center gap-1">
                 {labels.map((label) => (
-                  <LabelBadge key={label.id} name={label.name} color={label.color} size="sm" />
+                  <LabelBadge key={label.id} name={label.name} color={label.color} size="sm"
+                    onClick={onEditLabels} />
                 ))}
+                {onEditLabels && (
+                  <button type="button"
+                    onClick={(event) => { event.stopPropagation(); onEditLabels(); }}
+                    aria-label={`Add or edit labels for ${title}`}
+                    className="inline-flex h-6 items-center gap-1 rounded-pill border border-dashed border-border/70 px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Plus className="h-3 w-3" aria-hidden="true" />
+                    {labels.length === 0 ? "Add label" : <span className="sr-only">Edit labels</span>}
+                  </button>
+                )}
               </div>
             )}
           </div>
 
-          {/* Progress */}
-          <div className="mt-4">
-            <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-              <span>Progress</span>
-              <span className="tabular-nums text-foreground">{pct}%</span>
+          {/* A single task has no artificial percentage; only actual subtasks contribute. */}
+          {pct !== null && (
+            <div className="mt-4" aria-label={`Subtasks: ${subtasks!.completed} of ${subtasks!.total} complete`}>
+              <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  Subtasks · {subtasks!.completed}/{subtasks!.total}
+                  {completed === true && pct < 100 && (
+                    <span
+                      role="note"
+                      tabIndex={0}
+                      title={`${subtasks!.total - subtasks!.completed} unfinished checklist item${subtasks!.total - subtasks!.completed === 1 ? "" : "s"}`}
+                      aria-label="This task is complete but some checklist items remain unfinished"
+                      className="inline-flex shrink-0 items-center text-amber-600/75 dark:text-amber-400/75 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                    </span>
+                  )}
+                </span>
+                <span className="tabular-nums text-foreground">{pct}%</span>
+              </div>
+              <div className={cn("h-1.5 w-full overflow-hidden rounded-pill", tokens.track)}
+                role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Subtask completion">
+                <div className={cn("h-full rounded-pill transition-all", tokens.bar)}
+                  style={{ width: `${pct}%` }} />
+              </div>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-pill bg-black/5">
-              <div
-                className={cn("h-full rounded-pill transition-all", bar)}
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          </div>
+          )}
 
           {/* Footer: assignees + meta */}
-          <div className="mt-4 flex items-center justify-between border-t border-black/5 pt-3">
+          <div className={cn("mt-4 flex items-center justify-between border-t pt-3", tokens.divider)}>
             <div className="flex -space-x-2">
               {assignees.slice(0, 3).map((m) => (
                 <Avatar key={m.user_id} className="h-6 w-6 ring-2 ring-card">
@@ -288,12 +264,3 @@ export const OrdoTaskCard = forwardRef<HTMLDivElement, OrdoTaskCardProps>(
   },
 );
 OrdoTaskCard.displayName = "OrdoTaskCard";
-
-/** Per-column header theming exported for board composition. */
-export const COLUMN_THEME: Record<TaskStatus, { dot: string; header: string }> = {
-  backlog: { dot: "bg-slate-400", header: "text-slate-600" },
-  todo: { dot: "bg-slate-500", header: "text-slate-600" },
-  in_progress: { dot: "bg-[hsl(178,100%,8%)]", header: "text-[hsl(178,100%,8%)]" },
-  review: { dot: "bg-sky-500", header: "text-sky-700" },
-  done: { dot: "bg-emerald-500", header: "text-emerald-700" },
-};

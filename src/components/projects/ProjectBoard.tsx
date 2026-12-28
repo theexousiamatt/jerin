@@ -9,16 +9,18 @@ import {
   closestCorners,
   type DragEndEvent,
   type DragStartEvent,
+  type CollisionDetection,
 } from "@dnd-kit/core";
 import {
   SortableContext,
   useSortable,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
+  horizontalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useDroppable } from "@dnd-kit/core";
-import { Plus, Loader2, MoreHorizontal, ChevronRight } from "lucide-react";
+import { Plus, Loader2, MoreHorizontal, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,8 +35,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { TASK_COLUMNS, type TaskStatus } from "@/lib/projectConstants";
-import { OrdoTaskCard, COLUMN_THEME, type TaskLabelChip } from "@/components/ordo/OrdoTaskCard";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import type { TaskStatus } from "@/lib/projectConstants";
+import { STAGE_THEME_STYLES, resolveStageTheme, type StageTheme } from "@/lib/stageThemes";
+import { StageThemePicker } from "@/components/projects/StageThemePicker";
+import { useProjectStages, useProjectStageCommand, useCreateCustomStage, useSetProjectStageTheme, type ProjectStage, type StageCommand } from "@/hooks/useProjectStages";
+import { stageForTaskId, stageInsertBefore, moveTaskWithinStages, hasStageTasks } from "@/lib/legacyStageBoard";
+import { isTaskCompleted, requiresChecklistCompletionConfirmation } from "@/lib/taskCompletion";
+import { OrdoTaskCard, type TaskLabelChip } from "@/components/ordo/OrdoTaskCard";
 import {
   OrdoCardContextMenu,
   OrdoCardOverflowMenu,
@@ -61,6 +69,7 @@ import {
   type ProjectLabel,
 } from "@/hooks/useLabels";
 import { TaskDetailDrawer } from "@/components/projects/TaskDetailDrawer";
+import { TaskComposer } from "@/components/projects/TaskComposer";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import {
   useCreateTask,
@@ -82,7 +91,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { sendAppEmail } from "@/lib/email";
 import { projectUrl } from "@/lib/appUrl";
 import { dateShort } from "@/lib/format";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useProjectSubtasks } from "@/hooks/useSubtasks";
+import type { SubtaskProgress } from "@/components/ordo/OrdoTaskCard";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Props {
@@ -92,6 +103,9 @@ interface Props {
   members: ProjectMemberProfile[];
   /** When set (e.g. from a ?task= deep link), open this task's drawer on mount. */
   initialTaskId?: string | null;
+  showStageTools?: boolean;
+  onStageToolsShown?: () => void;
+  canConfigureStages?: boolean;
 }
 
 type PendingDelete = { type: "single"; task: TaskRow } | { type: "bulk"; ids: string[] } | null;
@@ -105,11 +119,13 @@ interface BoardInlineCtx {
   labelChipsFor: (taskId: string) => TaskLabelChip[];
   labelIdsFor: (taskId: string) => string[];
   toggleLabel: (taskId: string, labelId: string) => void;
-  createLabel: (name: string, color: LabelColor) => void;
+  createLabel: (taskId: string, name: string, color: LabelColor) => void;
   renameLabel: (labelId: string, name: string) => void;
   recolorLabel: (labelId: string, color: LabelColor) => void;
   deleteLabel: (labelId: string) => void;
   moveTargets: TaskMoveTarget[];
+  stages: ProjectStage[];
+  subtaskTotals: Map<string, SubtaskProgress>;
   inline: { id: string; mode: InlineMode } | null;
   setInline: (v: { id: string; mode: InlineMode } | null) => void;
   patchTask: (id: string, patch: Partial<TaskRow>) => void;
@@ -117,9 +133,14 @@ interface BoardInlineCtx {
   setTaskAssignees: (taskId: string, userIds: string[]) => void;
 }
 
-const STATUS_ORDER = TASK_COLUMNS.map((c) => c.id);
+const stageCollision: CollisionDetection = (args) => {
+  const movingStage=String(args.active.id).startsWith("stage:");
+  return closestCorners({...args,droppableContainers:args.droppableContainers.filter(item =>
+    String(item.id).startsWith("stage:")===movingStage
+  )});
+};
 
-export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTaskId }: Props) {
+export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTaskId, showStageTools, onStageToolsShown, canConfigureStages=false }: Props) {
   const qc = useQueryClient();
   const { role, currentWorkspace } = useWorkspace();
   const { user } = useAuth();
@@ -127,13 +148,82 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
   const reorder = useReorderTasks(projectId);
   const update = useUpdateTask(projectId);
   const del = useDeleteTask(projectId);
-  const dup = useDuplicateTask(projectId, workspaceId);
+  const dup = useDuplicateTask(projectId);
   const archive = useArchiveTask(projectId);
   const bulkUpdate = useBulkUpdateTasks(projectId);
   const bulkDelete = useBulkDeleteTasks(projectId);
   const { data: assigneesMap } = useTaskAssignees(projectId);
   const setAssignees = useSetTaskAssignees(projectId);
-
+  const { data: taskSubtasks = [] } = useProjectSubtasks(projectId);
+  const subtaskTotals = useMemo(() => {
+    const totals = new Map<string, SubtaskProgress>();
+    for (const row of taskSubtasks) {
+      const previous = totals.get(row.task_id) ?? { total: 0, completed: 0 };
+      totals.set(row.task_id, { total: previous.total + 1, completed: previous.completed + Number(row.completed) });
+    }
+    return totals;
+  }, [taskSubtasks]);
+  const stageQuery=useProjectStages(projectId);
+  const stages=useMemo(()=>stageQuery.data ?? [],[stageQuery.data]);
+  const stageMutation=useProjectStageCommand(projectId);
+  const createStageMutation=useCreateCustomStage(projectId);
+  const themeMutation=useSetProjectStageTheme(projectId);
+  const [stageError,setStageError]=useState("");
+  const [editingStageId,setEditingStageId]=useState<string|null>(null);
+  const [stageName,setStageName]=useState("");
+  const [creatingStage,setCreatingStage]=useState(false);
+  useEffect(() => {
+    if (!showStageTools || !canConfigureStages) return;
+    setCreatingStage(true);
+    onStageToolsShown?.();
+  }, [showStageTools, canConfigureStages, onStageToolsShown]);
+  const [draftStageTheme,setDraftStageTheme]=useState<StageTheme>("neutral");
+  const [themeStageId,setThemeStageId]=useState<string|null>(null);
+  const [themeDraft,setThemeDraft]=useState<StageTheme>("neutral");
+  const [pendingCompletion,setPendingCompletion]=useState<{unfinished:number;onProceed:()=>void}|null>(null);
+  const [removingStageId,setRemovingStageId]=useState<string|null>(null);
+  // Count all tasks including archived items hidden from the visible board.
+  const removalTaskCount = useQuery({
+    queryKey: ["stage-removal-task-count", projectId, removingStageId],
+    enabled: Boolean(removingStageId),
+    queryFn: async (): Promise<number> => {
+      const { count, error } = await supabase.from("tasks")
+        .select("id", { count: "exact", head: true })
+        .eq("project_id", projectId)
+        .eq("stage_id", removingStageId!);
+      if (error) throw error;
+      return count ?? 0;
+    },
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+  const stageRequest=useRef<{signature:string;requestId:string}|null>(null);
+  const runStage=useCallback((command:Omit<StageCommand,"requestId">,onSuccess?:()=>void)=>{
+    if(stageMutation.isPending)return;
+    const signature=JSON.stringify(command);
+    if(stageRequest.current?.signature!==signature) stageRequest.current={signature,requestId:crypto.randomUUID()};
+    const requestId=stageRequest.current.requestId;
+    setStageError("");
+    void stageMutation.mutateAsync({...command,requestId}).then(()=>{
+      stageRequest.current=null;onSuccess?.();
+    }).catch((error)=>{
+      setStageError(error instanceof Error?error.message:"Could not save stage. Retry the same action.");
+    });
+  },[stageMutation]);
+  // Keep the request identity on retries so an uncertain response cannot duplicate stages.
+  const stageCreateRequest=useRef<{signature:string;requestId:string}|null>(null);
+  const createNamedStage=useCallback((name:string,theme:StageTheme,category:TaskStatus,onSuccess?:()=>void)=>{
+    if(createStageMutation.isPending)return;
+    const signature=JSON.stringify({name,theme,category});
+    if(stageCreateRequest.current?.signature!==signature){
+      stageCreateRequest.current={signature,requestId:crypto.randomUUID()};
+    }
+    setStageError("");
+    void createStageMutation.mutateAsync({name,theme,category,requestId:stageCreateRequest.current.requestId})
+      .then(()=>{stageCreateRequest.current=null;onSuccess?.();})
+      .catch(error=>setStageError(error instanceof Error?error.message:"Could not save stage. Retry the same input."));
+  },[createStageMutation]);
+  const stageForTask=useCallback((task:TaskRow)=>stageForTaskId(task,stages),[stages]);
   // ---------------- Labels ----------------
   const { data: projectLabels = [] } = useProjectLabels(projectId);
   const { data: labelMap } = useTaskLabelMap(projectId);
@@ -171,8 +261,15 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
     [labelMap, setTaskLabels],
   );
   const createLabel = useCallback(
-    (name: string, color: LabelColor) => createLabelMut.mutate({ name, color }),
-    [createLabelMut],
+    (taskId: string, name: string, color: LabelColor) => {
+      void createLabelMut.mutateAsync({ name, color }).then((labelId) => {
+        // Assign a new label to the card where it was created, without opening task details.
+        const cache = qc.getQueryData<Map<string, string[]>>(["task-label-map", projectId]);
+        const selected = cache?.get(taskId) ?? [];
+        if (!selected.includes(labelId)) setTaskLabels.mutate({ taskId, labelIds: [...selected, labelId] });
+      }).catch(() => { /* useCreateLabel already displays the error */ });
+    },
+    [createLabelMut, setTaskLabels, qc, projectId],
   );
   const renameLabel = useCallback(
     (labelId: string, name: string) => updateLabelMut.mutate({ id: labelId, name }),
@@ -212,10 +309,10 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
   const [pendingDelete, setPendingDelete] = useState<PendingDelete>(null);
   // Inline quick-edit state — which card is being edited inline, and how.
   const [inline, setInline] = useState<{ id: string; mode: InlineMode } | null>(null);
-  const [collapsed, setCollapsed] = useState<Set<TaskStatus>>(() => {
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem(`ordo:collapsed:${projectId}`);
-      return new Set(raw ? (JSON.parse(raw) as TaskStatus[]) : []);
+      return new Set(raw ? (JSON.parse(raw) as string[]) : []);
     } catch {
       return new Set();
     }
@@ -242,7 +339,36 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
         "postgres_changes",
         { event: "*", schema: "public", table: "task_assignees", filter: `project_id=eq.${projectId}` },
         () => {
-          qc.invalidateQueries({ queryKey: ["task-assignees", projectId] });
+          void qc.invalidateQueries({ queryKey: ["task-assignees", projectId] });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "project_stages", filter: `project_id=eq.${projectId}` },
+        () => {
+          void qc.invalidateQueries({ queryKey: ["project-stages", projectId] });
+          void qc.invalidateQueries({ queryKey: ["project", projectId] });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "task_subtasks", filter: `project_id=eq.${projectId}` },
+        () => {
+          void qc.invalidateQueries({ queryKey: ["project-subtasks", projectId] });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "task_labels", filter: `project_id=eq.${projectId}` },
+        () => {
+          void qc.invalidateQueries({ queryKey: ["task-label-map", projectId] });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "project_labels", filter: `project_id=eq.${projectId}` },
+        () => {
+          void qc.invalidateQueries({ queryKey: ["project-labels", projectId] });
         },
       )
       .subscribe();
@@ -272,7 +398,7 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
     (task: TaskRow, addedIds: string[]) => {
       const project = (allProjects ?? []).find((p) => p.id === projectId);
       const projectName = project?.name ?? "your project";
-      const workspaceName = currentWorkspace?.name ?? "Ordo";
+      const workspaceName = currentWorkspace?.name ?? "Jerin";
       const assignerName =
         members.find((m) => m.user_id === user?.id)?.full_name ?? user?.email ?? "A teammate";
       const labels = labelChipsFor(task.id).map((c) => c.name);
@@ -290,6 +416,8 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
         if (!member?.email || uid === user?.id) continue;
         void sendAppEmail({
           template: "task-assigned",
+          entityId: task.id,
+          recipientId: uid,
           to: member.email,
           // Timestamped so re-assigning a previously removed member still sends.
           idempotencyKey: `task-assigned-${task.id}-${uid}-${Date.now()}`,
@@ -338,10 +466,11 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const byStatus = (status: TaskStatus) =>
-    items.filter((t) => t.status === status).sort((a, b) => a.position - b.position);
+  const byStage = (id: string) =>
+    items.filter((t) => stageForTask(t) === id).sort((a, b) => a.position - b.position);
 
   const activeTask = items.find((t) => t.id === activeId) ?? null;
+  const activeStage = activeTask ? stages.find(stage=>stage.id===stageForTask(activeTask)) : null;
 
   const openTask = useCallback((t: TaskRow) => {
     setEditTask(t);
@@ -377,6 +506,16 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
     [update, qc, projectId],
   );
 
+  /** Marking a task complete is a separate user action; never a column transition. */
+  const toggleTaskComplete = useCallback((task:TaskRow)=>{
+    const complete=!isTaskCompleted(task);
+    const save=()=>patchTask(task.id,{completed_at:complete?new Date().toISOString():null});
+    const checklist=subtaskTotals.get(task.id);
+    if(complete && requiresChecklistCompletionConfirmation(task,checklist)){
+      setPendingCompletion({unfinished:checklist!.total-checklist!.completed,onProceed:save});
+    }else save();
+  },[patchTask,subtaskTotals]);
+
   const startInline = useCallback((t: TaskRow, mode: InlineMode) => setInline({ id: t.id, mode }), []);
   const closeInline = useCallback(() => setInline(null), []);
 
@@ -391,11 +530,15 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
   // ---------------- Card actions ----------------
   const cardHandlers: TaskMenuHandlers = {
     onOpen: openTask,
+    onToggleCompleted: toggleTaskComplete,
     onRename: (t) => startInline(t, "rename"),
     onEditLabels: (t) => startInline(t, "labels"),
     onEditMembers: (t) => startInline(t, "members"),
     onEditDueDate: (t) => startInline(t, "due"),
-    onMoveStatus: (t, status) => update.mutate({ id: t.id, status }),
+    onMoveStage: (task,stageId) => {
+      const destination=stages.find(stage=>stage.id===stageId);
+      if(destination && task.stage_id!==destination.id) update.mutate({id:task.id,stage_id:destination.id});
+    },
     onMoveProject: (t, targetProjectId) =>
       update.mutate({ id: t.id, project_id: targetProjectId }),
     onDuplicate: (t) => dup.mutate(t),
@@ -418,6 +561,8 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
     recolorLabel,
     deleteLabel,
     moveTargets,
+    stages,
+    subtaskTotals,
     inline,
     setInline,
     patchTask,
@@ -430,14 +575,39 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
 
   // ---------------- Column actions ----------------
   const columnHandlers: ColumnMenuHandlers = {
-    onAddTask: (status) => createTask.mutate({ title: "New task", status }),
-    onToggleCollapse: (status) =>
+    onAddTask: (id) => {
+      const stage=stages.find(item=>item.id===id);
+      if(stage)createTask.mutate({title:"New task",stage_id:stage.id});
+    },
+    onToggleCollapse: (id) =>
       setCollapsed((prev) => {
         const next = new Set(prev);
-        next.has(status) ? next.delete(status) : next.add(status);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
         return next;
       }),
-    onAction: (_status, action) => stub(action),
+    onAction: (id, action) => {
+      if(!canConfigureStages){toast.error("You do not have permission to configure stages.");return;}
+      const stage=stages.find(item=>item.id===id);
+      if(!stage)return;
+      if(action==="Rename column" || action==="Rename stage"){
+        setCreatingStage(false);
+        setCollapsed(current=>{const next=new Set(current);next.delete(id);return next;});
+        setEditingStageId(id);setStageName(stage.name);
+      }else if(action==="Reorder column" || action==="Reorder stage"){
+        toast.info("Drag the grip beside a stage title to reorder it.");
+      }else if(action==="Delete column" || action==="Remove stage" || action==="Delete stage"){
+        if(stages.length<=1){toast.info("Keep at least one stage in the project.");return;}
+        setStageError("");
+        setRemovingStageId(id);
+      }else if(action==="Duplicate column" || action==="Duplicate stage"){
+        createNamedStage(`${stage.name.slice(0,155)} copy`,resolveStageTheme(stage.theme),stage.category);
+      }else if(action==="Change theme"){
+        setStageError("");
+        setThemeStageId(stage.id);
+        setThemeDraft(resolveStageTheme(stage.theme));
+      }else stub(action);
+    },
   };
 
   // ---------------- Bulk actions ----------------
@@ -447,13 +617,21 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
       selectedIds.forEach((id) => setAssignees.mutate({ taskId: id, userIds: userId ? [userId] : [] }));
       clearSelection();
     },
-    onMove: (status) => {
-      bulkUpdate.mutate({ ids: selectedIds, patch: { status } });
+    onMoveStage: (stageId) => {
+      if(!stages.some(stage=>stage.id===stageId))return;
+      bulkUpdate.mutate({ids:selectedIds,patch:{stage_id:stageId}});
       clearSelection();
     },
-    onSetStatus: (status) => {
-      bulkUpdate.mutate({ ids: selectedIds, patch: { status } });
-      clearSelection();
+    onSetCompleted: (completed) => {
+      const chosen=items.filter(task=>selectedIds.includes(task.id)&&isTaskCompleted(task)!==completed);
+      if(!chosen.length){clearSelection();return;}
+      const save=()=>{
+        bulkUpdate.mutate({ids:chosen.map(task=>task.id),patch:{completed_at:completed?new Date().toISOString():null}});
+        clearSelection();
+      };
+      const unfinished=completed?chosen.filter(task=>requiresChecklistCompletionConfirmation(task,subtaskTotals.get(task.id))).length:0;
+      if(unfinished)setPendingCompletion({unfinished,onProceed:save});
+      else save();
     },
     onDelete: () => setPendingDelete({ type: "bulk", ids: selectedIds }),
     onAction: (action) => stub(action),
@@ -466,7 +644,8 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
     setFocusedId(taskId);
     setSelected((prev) => {
       const next = new Set(prev);
-      next.has(taskId) ? next.delete(taskId) : next.add(taskId);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
       return next;
     });
   }, []);
@@ -552,13 +731,9 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
           break;
         case "m": {
           e.preventDefault();
-          const idx = STATUS_ORDER.indexOf(task.status);
-          update.mutate({ id: task.id, status: STATUS_ORDER[(idx + 1) % STATUS_ORDER.length] });
-          break;
-        }
-        case "l": {
-          e.preventDefault();
-          startInline(task, "labels");
+          const index=stages.findIndex(stage=>stage.id===stageForTask(task));
+          const next=stages[(index+1)%stages.length];
+          if(next)update.mutate({id:task.id,stage_id:next.id});
           break;
         }
         default:
@@ -570,43 +745,33 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [items, focusedId, selected, editOpen, openTask, startInline, dup, update, clearSelection]);
+  }, [items, focusedId, selected, editOpen, openTask, startInline, dup, update, clearSelection, stages, stageForTask]);
 
   // ---------------- Drag & drop ----------------
-  const handleDragStart = (e: DragStartEvent) => setActiveId(String(e.active.id));
+  const handleDragStart = (e: DragStartEvent) =>
+    setActiveId(String(e.active.id).startsWith("stage:") ? null : String(e.active.id));
 
   const handleDragEnd = (e: DragEndEvent) => {
     setActiveId(null);
     const { active, over } = e;
     if (!over) return;
+    const activeId=String(active.id), overId=String(over.id);
 
-    const activeTaskItem = items.find((t) => t.id === active.id);
-    if (!activeTaskItem) return;
+    if(activeId.startsWith("stage:")){
+      if(!canConfigureStages || stageMutation.isPending || !overId.startsWith("stage:"))return;
+      const stage=stages.find(item=>item.id===activeId.slice(6));
+      const destination=stages.find(item=>item.id===overId.slice(6));
+      if(!stage || !destination || stage.id===destination.id)return;
+      const beforeId=stageInsertBefore(stages,stage.id,destination.id);
+      runStage({action:"reorder",stageId:stage.id,beforeId,expectedRevision:stage.revision});
+      return;
+    }
 
-    const overId = String(over.id);
-    const overTask = items.find((t) => t.id === overId);
-    const targetStatus = (overTask?.status ?? overId) as TaskStatus;
-    if (!TASK_COLUMNS.some((c) => c.id === targetStatus)) return;
-
-    const next = items.map((t) => ({ ...t }));
-    const moving = next.find((t) => t.id === active.id)!;
-    moving.status = targetStatus;
-
-    const affected = new Set<TaskStatus>([activeTaskItem.status, targetStatus]);
-    const updates: { id: string; status: TaskStatus; position: number }[] = [];
-    affected.forEach((status) => {
-      next
-        .filter((t) => t.status === status)
-        .sort((a, b) => (a.id === active.id ? -0.5 : a.position) - (b.id === active.id ? -0.5 : b.position))
-        .forEach((t, idx) => {
-          t.position = idx;
-          updates.push({ id: t.id, status, position: idx });
-        });
-    });
-
-    setItems(next);
-    qc.setQueryData(["project-tasks", projectId], next);
-    reorder.mutate(updates);
+    const move=moveTaskWithinStages(items,stages,activeId,overId);
+    if(!move)return;
+    setItems(move.next);
+    qc.setQueryData(["project-tasks", projectId],move.next);
+    reorder.mutate(move.updates);
   };
 
   const confirmDelete = () => {
@@ -625,21 +790,45 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
     setPendingDelete(null);
   };
 
+  if(stageQuery.isPending)return <p role="status" className="py-6 text-sm text-muted-foreground">Loading project stages…</p>;
+  if(stageQuery.isError)return <div role="alert" className="flex flex-wrap items-center gap-3">
+    <span>Could not load project stages. Your project has not been changed.</span>
+    <Button variant="outline" onClick={()=>void stageQuery.refetch()}>Try again</Button>
+  </div>;
+  if(!stages.length)return <div role="alert">This project has no stages. Please contact a workspace manager.</div>;
+
+  const removableStage=stages.find(stage=>stage.id===removingStageId);
+  const themeStage=stages.find(stage=>stage.id===themeStageId);
   return (
     <>
+      {stageError && <p role="alert" className="mb-3 rounded-md border border-destructive/30 p-3 text-sm text-destructive">{stageError}</p>}
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={stageCollision}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="flex gap-4 overflow-x-auto pb-4">
-          {TASK_COLUMNS.map((col) => (
+        <div className="jerin-project-board flex gap-4 overflow-x-auto pb-4" aria-label="Project stages">
+          <SortableContext items={stages.map(stage=>`stage:${stage.id}`)} strategy={horizontalListSortingStrategy}>
+          {stages.map((col) => (
             <Column
               key={col.id}
               id={col.id}
-              title={col.title}
-              tasks={byStatus(col.id)}
+              title={col.name}
+              stageTheme={resolveStageTheme(col.theme)}
+              draggable={canConfigureStages && !stageMutation.isPending}
+              canManageStages={canConfigureStages && !stageMutation.isPending}
+              canRemoveStage={stages.length > 1}
+              editing={canConfigureStages && editingStageId===col.id}
+              draftName={stageName}
+              onDraftNameChange={setStageName}
+              onSaveName={()=>{
+                if(!stageName.trim())return;
+                runStage({action:"rename",stageId:col.id,name:stageName.trim(),expectedRevision:col.revision},
+                  ()=>setEditingStageId(null));
+              }}
+              onCancelName={()=>setEditingStageId(null)}
+              tasks={byStage(col.id)}
               memberMap={memberMap}
               members={members}
               collapsed={collapsed.has(col.id)}
@@ -648,10 +837,32 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
               inlineCtx={inlineCtx}
               columnHandlers={columnHandlers}
               onCardClick={handleCardClick}
-              onAdd={(title) => createTask.mutate({ title, status: col.id })}
+              onAdd={(title) => createTask.mutateAsync({ title, stage_id: col.id })}
               adding={createTask.isPending}
             />
           ))}
+          </SortableContext>
+          {canConfigureStages && <div className="jerin-project-stage w-72 shrink-0 rounded-card border border-border bg-card p-3">
+            {creatingStage ? <form className="space-y-3" onSubmit={event=>{
+              event.preventDefault();if(!stageName.trim())return;
+              createNamedStage(stageName.trim(),draftStageTheme,"todo",()=>{
+                setCreatingStage(false);setStageName("");setDraftStageTheme("neutral");
+              });
+            }}>
+              <label htmlFor="new-project-stage" className="text-sm font-medium">Stage name</label>
+              <Input id="new-project-stage" autoFocus value={stageName} onChange={event=>setStageName(event.target.value)}
+                placeholder="e.g. Client feedback" maxLength={160} required disabled={createStageMutation.isPending}/>
+              <StageThemePicker value={draftStageTheme} onChange={setDraftStageTheme} disabled={createStageMutation.isPending} />
+              <div className="flex gap-2">
+                <Button size="sm" type="submit" disabled={createStageMutation.isPending||!stageName.trim()}>Create stage</Button>
+                <Button size="sm" type="button" variant="ghost" disabled={createStageMutation.isPending}
+                  onClick={()=>{setCreatingStage(false);setStageName("");setDraftStageTheme("neutral");}}>Cancel</Button>
+              </div>
+            </form> :
+            <Button type="button" variant="ghost" onClick={()=>{setCreatingStage(true);setEditingStageId(null);setStageName("");setDraftStageTheme("neutral");}}>
+              <Plus className="mr-2 h-4 w-4"/>Add stage
+            </Button>}
+          </div>}
         </div>
 
         <DragOverlay>
@@ -660,9 +871,13 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
               <OrdoTaskCard
                 title={activeTask.title}
                 status={activeTask.status}
+                stageTheme={resolveStageTheme(activeStage?.theme)}
+                completed={isTaskCompleted(activeTask)}
+                stageName={activeStage?.name}
                 description={activeTask.description}
                 dueDate={activeTask.due_date}
                 labels={labelChipsFor(activeTask.id)}
+                subtasks={subtaskTotals.get(activeTask.id)}
                 assignees={assigneesFor(activeTask)}
                 interactive={false}
                 overlay
@@ -675,18 +890,139 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
       <OrdoBulkActionMenu
         count={selected.size}
         members={members}
+        stages={stages}
         handlers={bulkHandlers}
         onClear={clearSelection}
       />
+
+      <Dialog open={!!themeStage} onOpenChange={open=>{if(!open&&!themeMutation.isPending)setThemeStageId(null);}}>
+        <DialogContent className="client-os max-w-md rounded-panel">
+          <DialogHeader>
+            <DialogTitle>Stage theme</DialogTitle>
+            <DialogDescription>
+              Choose the appearance for {themeStage?.name ?? "this stage"}. Other stages and task labels won't change.
+            </DialogDescription>
+          </DialogHeader>
+          <StageThemePicker value={themeDraft} onChange={setThemeDraft} disabled={themeMutation.isPending} />
+          <div className="mx-auto w-full max-w-xs">
+            <OrdoTaskCard title="Example task" status={themeStage?.category ?? "todo"}
+              stageName={themeStage?.name} stageTheme={themeDraft} subtasks={{completed:3,total:4}} interactive={false} />
+          </div>
+          {stageError && <p role="alert" className="text-xs text-destructive">{stageError}</p>}
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="ghost" disabled={themeMutation.isPending}
+              onClick={()=>{setThemeStageId(null);setStageError("");}}>Cancel</Button>
+            <Button type="button" disabled={themeMutation.isPending || !themeStage}
+              onClick={()=>{
+                if(!themeStage)return;
+                setStageError("");
+                void themeMutation.mutateAsync({
+                  stageId:themeStage.id,theme:themeDraft,expectedRevision:themeStage.revision,
+                }).then(()=>{setThemeStageId(null);toast.success("Stage theme updated.");})
+                  .catch(error=>setStageError(error instanceof Error?error.message:"Could not save stage theme."));
+              }}>
+              {themeMutation.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              Apply theme
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <TaskDetailDrawer
         task={liveEditTask}
         members={members}
         open={editOpen}
         onOpenChange={setEditOpen}
-        onSaveDescription={(id, description) => update.mutate({ id, description })}
+        onSaveDescription={(id, description) => patchTask(id, { description })}
+        editor={{
+          stages,
+          labels: projectLabels,
+          labelIds: liveEditTask ? labelIdsFor(liveEditTask.id) : [],
+          onRename: title => { if (liveEditTask) patchTask(liveEditTask.id, { title }); },
+          onMoveStage: stageId => {
+            if (liveEditTask) cardHandlers.onMoveStage(liveEditTask, stageId);
+          },
+          onToggleComplete: () => {
+            if(liveEditTask) toggleTaskComplete(liveEditTask);
+          },
+          onMembers: ids => {
+            if (liveEditTask) setTaskAssignees(liveEditTask.id, ids);
+          },
+          onDueDate: date => {
+            if (liveEditTask) patchTask(liveEditTask.id, { due_date: date });
+          },
+          onToggleLabel: labelId => {
+            if (liveEditTask) toggleLabel(liveEditTask.id, labelId);
+          },
+          onCreateLabel: (name, color) => {
+            if (liveEditTask) createLabel(liveEditTask.id, name, color);
+          },
+          onRenameLabel: renameLabel,
+          onRecolorLabel: recolorLabel,
+          onDeleteLabel: deleteLabel,
+        }}
       />
 
+
+      <AlertDialog open={!!removableStage} onOpenChange={open=>{
+        if(!open&&!stageMutation.isPending){setRemovingStageId(null);setStageError("");}
+      }}>
+        <AlertDialogContent className="client-os rounded-panel">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {removableStage?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removalTaskCount.isPending
+                ? "Checking whether this stage contains tasks…"
+                : hasStageTasks(removalTaskCount.data)
+                  ? `This will permanently delete ${removalTaskCount.data} ${removalTaskCount.data === 1 ? "task" : "tasks"} in this stage, including archived tasks. Related comments, approvals, assignments and file records will also be deleted. This cannot be undone.`
+                  : "This stage contains no tasks. Deleting it will not affect tasks in other stages."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {removalTaskCount.isError && (
+            <div role="alert" className="text-sm text-destructive">
+              Could not check whether this stage contains tasks. No changes were made.
+              <Button type="button" variant="link" onClick={() => void removalTaskCount.refetch()}>
+                Try again
+              </Button>
+            </div>
+          )}
+          {stageError && <p role="alert" className="text-sm text-destructive">{stageError}</p>}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={stageMutation.isPending} onClick={()=>{setRemovingStageId(null);setStageError("");}}>Cancel</AlertDialogCancel>
+            <Button variant="destructive" disabled={stageMutation.isPending || stages.length<=1 ||
+                removalTaskCount.isFetching || removalTaskCount.isError || removalTaskCount.data === undefined}
+              onClick={()=>{
+                if(!removableStage)return;
+                runStage({action:"delete",stageId:removableStage.id,expectedRevision:removableStage.revision},
+                  ()=>{
+                    setRemovingStageId(null);
+                    toast.success("Stage and its tasks deleted.");
+                  });
+              }}>
+              {hasStageTasks(removalTaskCount.data)
+                ? `Delete stage and ${removalTaskCount.data} ${removalTaskCount.data === 1 ? "task" : "tasks"}`
+                : "Delete stage"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!pendingCompletion} onOpenChange={open=>{if(!open)setPendingCompletion(null);}}>
+        <AlertDialogContent className="client-os rounded-panel">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mark complete with unfinished checklist items?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingCompletion?.unfinished} task{pendingCompletion?.unfinished===1?" has":"s have"} unchecked checklist items.
+              Explicit completion changes project progress, but won't check those items off.
+              Moving tasks between stages has no effect on completion.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep working</AlertDialogCancel>
+            <AlertDialogAction onClick={()=>{pendingCompletion?.onProceed();setPendingCompletion(null);}}>Mark complete anyway</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
         <AlertDialogContent className="client-os rounded-panel">
@@ -718,6 +1054,15 @@ export function ProjectBoard({ projectId, workspaceId, tasks, members, initialTa
 function Column({
   id,
   title,
+  stageTheme,
+  draggable,
+  canManageStages,
+  canRemoveStage,
+  editing,
+  draftName,
+  onDraftNameChange,
+  onSaveName,
+  onCancelName,
   tasks,
   memberMap,
   members,
@@ -730,8 +1075,17 @@ function Column({
   onAdd,
   adding,
 }: {
-  id: TaskStatus;
+  id: string;
   title: string;
+  stageTheme: StageTheme;
+  draggable: boolean;
+  canManageStages: boolean;
+  canRemoveStage: boolean;
+  editing: boolean;
+  draftName: string;
+  onDraftNameChange: (name:string)=>void;
+  onSaveName: ()=>void;
+  onCancelName: ()=>void;
   tasks: TaskRow[];
   memberMap: Map<string, ProjectMemberProfile>;
   members: ProjectMemberProfile[];
@@ -741,26 +1095,26 @@ function Column({
   inlineCtx: BoardInlineCtx;
   columnHandlers: ColumnMenuHandlers;
   onCardClick: (e: React.MouseEvent, t: TaskRow) => void;
-  onAdd: (title: string) => void;
+  onAdd: (title: string) => Promise<void>;
   adding: boolean;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id });
+  const { setNodeRef:setDropRef, isOver } = useDroppable({ id });
+  const {
+    setNodeRef:setStageRef,setActivatorNodeRef,attributes,listeners,
+    transform,transition,isDragging,
+  }=useSortable({id:`stage:${id}`,disabled:!draggable});
+  const stageStyle={transform:CSS.Transform.toString(transform),transition,opacity:isDragging ? 0.55 : 1};
   const [composing, setComposing] = useState(false);
-  const [value, setValue] = useState("");
-  const theme = COLUMN_THEME[id];
-
-  const submit = () => {
-    if (value.trim()) {
-      onAdd(value.trim());
-      setValue("");
-      setComposing(false);
-    }
-  };
+  const theme = STAGE_THEME_STYLES[stageTheme];
 
   if (collapsed) {
     return (
-      <OrdoColumnContextMenu status={id} collapsed handlers={columnHandlers}>
-        <div className="flex w-12 shrink-0 flex-col items-center gap-3 rounded-card border border-border bg-card py-3">
+      <OrdoColumnContextMenu status={id} collapsed handlers={columnHandlers} canManageStages={canManageStages} canRemoveStage={canRemoveStage}>
+        <div ref={setStageRef} style={stageStyle} className="flex w-12 shrink-0 flex-col items-center gap-3 rounded-card border border-border bg-card py-3">
+          {draggable && <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners}
+            className="cursor-grab touch-none text-muted-foreground" aria-label={`Drag ${title} stage`}>
+            <GripVertical className="h-4 w-4"/>
+          </button>}
           <button
             onClick={() => columnHandlers.onToggleCollapse(id)}
             className="text-muted-foreground hover:text-foreground"
@@ -768,9 +1122,9 @@ function Column({
           >
             <ChevronRight className="h-4 w-4" />
           </button>
-          <span className={cn("h-2 w-2 rounded-full", theme.dot)} />
+          <span className="h-2 w-2 rounded-full" style={{backgroundColor:theme.previewAccent}} />
           <span
-            className={cn("text-sm font-semibold [writing-mode:vertical-rl]", theme.header)}
+            className="text-sm font-semibold [writing-mode:vertical-rl] text-foreground"
           >
             {title} · {tasks.length}
           </span>
@@ -780,32 +1134,49 @@ function Column({
   }
 
   return (
-    <div className="flex w-72 shrink-0 flex-col">
-      <OrdoColumnContextMenu status={id} collapsed={false} handlers={columnHandlers}>
-        <div className="mb-3 flex items-center justify-between px-1">
-          <div className="flex items-center gap-2">
-            <span className={cn("h-2 w-2 rounded-full", theme.dot)} />
-            <span className={cn("text-sm font-semibold", theme.header)}>{title}</span>
+    <div ref={setStageRef} style={stageStyle} className="jerin-project-stage flex w-72 shrink-0 flex-col">
+      <OrdoColumnContextMenu status={id} collapsed={false} handlers={columnHandlers} canManageStages={canManageStages} canRemoveStage={canRemoveStage}>
+        <div className="relative z-10 mb-3 flex items-center justify-between gap-2 px-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor:theme.previewAccent}} />
+            {editing ? <Input autoFocus maxLength={160} value={draftName}
+              onChange={event=>onDraftNameChange(event.target.value)}
+              onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();onSaveName();}
+                if(event.key==="Escape")onCancelName();}}
+              className="h-8 w-40 text-sm" aria-label={`Rename ${title} stage`}/> :
+              <span className="truncate text-sm font-semibold text-foreground">{title}</span>}
+            {editing && <>
+              <Button type="button" variant="ghost" size="sm" onClick={onSaveName} disabled={!draftName.trim()}>Save</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={onCancelName}>Cancel</Button>
+            </>}
             <span className="rounded-pill bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
               {tasks.length}
             </span>
           </div>
-          <div className="flex items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-0.5">
+            {draggable && <button type="button" ref={setActivatorNodeRef}
+              {...attributes} {...listeners}
+              className="flex h-11 w-11 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted sm:h-8 sm:w-8"
+              aria-label={`Drag ${title} stage`}><GripVertical className="h-4 w-4" /></button>}
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6"
+              className="relative z-10 h-11 w-11 touch-manipulation sm:h-8 sm:w-8"
+              type="button"
               onClick={() => setComposing(true)}
               aria-label={`Add task to ${title}`}
             >
               <Plus className="h-4 w-4" />
             </Button>
             <OrdoColumnOverflowMenu
+              canManageStages={canManageStages}
+              canRemoveStage={canRemoveStage}
+             
               status={id}
               collapsed={false}
               handlers={columnHandlers}
               trigger={
-                <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={`${title} column actions`}>
+                <Button type="button" variant="ghost" size="icon" className="relative z-10 h-11 w-11 touch-manipulation sm:h-8 sm:w-8" aria-label={`${title} column actions`}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               }
@@ -814,10 +1185,20 @@ function Column({
         </div>
       </OrdoColumnContextMenu>
 
+      {/* The form is outside the sortable card surface so cards cannot intercept its taps. */}
+      {composing && (
+        <TaskComposer
+          stageName={title}
+          onAdd={onAdd}
+          onCancel={() => setComposing(false)}
+          disabled={adding}
+        />
+      )}
+
       <div
-        ref={setNodeRef}
+        ref={setDropRef}
         className={cn(
-          "flex min-h-24 flex-1 flex-col gap-3 rounded-card border border-dashed border-transparent p-1.5 transition-colors",
+          "relative z-0 flex min-h-24 flex-1 flex-col gap-3 rounded-card border border-dashed border-transparent p-1.5 transition-colors",
           isOver && "border-primary/30 bg-primary/5",
         )}
       >
@@ -835,35 +1216,7 @@ function Column({
           ))}
         </SortableContext>
 
-        {composing && (
-          <div className="rounded-card border border-border bg-card p-2">
-            <Input
-              autoFocus
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="Task title…"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") submit();
-                if (e.key === "Escape") {
-                  setComposing(false);
-                  setValue("");
-                }
-              }}
-              onBlur={() => {
-                if (!value.trim()) setComposing(false);
-              }}
-            />
-            <div className="mt-2 flex items-center gap-2">
-              <Button size="sm" onClick={submit} disabled={adding}>
-                {adding && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                Add
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => { setComposing(false); setValue(""); }}>
-                Cancel
-              </Button>
-            </div>
-          </div>
-        )}
+
       </div>
     </div>
   );
@@ -894,12 +1247,15 @@ function SortableTask({
     recolorLabel,
     deleteLabel,
     moveTargets,
+    stages,
+    subtaskTotals,
     inline,
     setInline,
     patchTask,
     assigneesFor,
     setTaskAssignees,
   } = inlineCtx;
+  const stage = stages.find(item => item.id === stageForTaskId(task,stages));
   const assignees = assigneesFor(task);
 
   const mode = inline?.id === task.id ? inline.mode : null;
@@ -924,7 +1280,7 @@ function SortableTask({
         closeInline();
       }}
     >
-      <OrdoCardContextMenu task={task} handlers={handlers} moveTargets={moveTargets}>
+      <OrdoCardContextMenu task={task} handlers={handlers} moveTargets={moveTargets} stages={stages}>
         <PopoverAnchor asChild>
           <div
             ref={setNodeRef}
@@ -948,15 +1304,16 @@ function SortableTask({
               }
             }}
             className={cn(
-              "group/card relative rounded-card outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring",
+              "jerin-board-task group/card relative rounded-card outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring",
               isDragging && "opacity-40",
-              selected && "ring-2 ring-[hsl(178,100%,8%)] ring-offset-2",
+              selected && "ring-2 ring-primary ring-offset-2",
             )}
           >
             <OrdoCardOverflowMenu
               task={task}
               handlers={handlers}
               moveTargets={moveTargets}
+              stages={stages}
               trigger={
                 <button
                   onClick={(e) => e.stopPropagation()}
@@ -970,9 +1327,15 @@ function SortableTask({
             <OrdoTaskCard
               title={task.title}
               status={task.status}
+              stageTheme={resolveStageTheme(stage?.theme)}
+              completed={isTaskCompleted(task)}
+              stageName={stage?.name}
               description={task.description}
               dueDate={task.due_date}
               labels={labelChipsFor(task.id)}
+              subtasks={subtaskTotals.get(task.id)}
+              onEditLabels={() => setInline({ id: task.id, mode: "labels" })}
+              onToggleCompleted={() => handlers.onToggleCompleted(task)}
               assignees={assignees}
               interactive={false}
               dragHandleProps={renaming ? undefined : { ...attributes, ...listeners }}
@@ -1019,7 +1382,7 @@ function SortableTask({
               labels={projectLabels}
               value={labelIdsFor(task.id)}
               onToggle={(labelId) => toggleLabel(task.id, labelId)}
-              onCreate={createLabel}
+              onCreate={(name, color) => createLabel(task.id, name, color)}
               onRename={renameLabel}
               onRecolor={recolorLabel}
               onDelete={deleteLabel}

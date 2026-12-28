@@ -14,21 +14,30 @@ export type OrdoEmailTemplate =
 
 export async function sendAppEmail(params: {
   template: OrdoEmailTemplate;
-  to: string;
+  to?: string;
+  entityId: string;
+  recipientId?: string;
   idempotencyKey: string;
   data?: Record<string, unknown>;
-}): Promise<void> {
+}): Promise<boolean> {
   try {
-    const { error } = await supabase.functions.invoke("send-transactional-email", {
+    const { data, error } = await supabase.functions.invoke("send-transactional-email", {
       body: {
         templateName: params.template,
+        entityId: params.entityId,
+        recipientId: params.recipientId,
         recipientEmail: params.to,
         idempotencyKey: params.idempotencyKey,
         templateData: params.data ?? {},
       },
     });
-    if (error) console.warn("[email] send failed", params.template, error.message);
+    if (error || data?.success !== true) {
+      console.warn("[email] send failed", params.template, error?.message ?? "Delivery was not confirmed");
+      return false;
+    }
+    return true;
   } catch (err) {
     console.warn("[email] send threw", params.template, err);
+    return false;
   }
 }

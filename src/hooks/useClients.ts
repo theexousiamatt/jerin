@@ -11,7 +11,7 @@ export function useClients() {
   const workspaceId = currentWorkspace?.id;
   const canManage = role === "owner" || role === "manager";
   return useQuery({
-    queryKey: ["client-records", workspaceId],
+    queryKey: ["client-records", workspaceId, role],
     enabled: !!workspaceId && canManage,
     queryFn: async () => {
       if (!workspaceId) throw new Error("No active workspace.");

@@ -1,3 +1,4 @@
+import { inviteWorkspacePeople, type InvitationScope } from "@/lib/invitations";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useWorkspace, type WorkspaceRole } from "@/hooks/useWorkspace";
@@ -26,6 +27,8 @@ export interface Invitation {
   token: string;
   expires_at: string;
   created_at: string;
+  project_id: string | null;
+  project_name?: string | null;
 }
 
 // The generated types may lag the latest migration; use a loose client for the
@@ -57,7 +60,7 @@ export function useTeam() {
         .eq("workspace_id", workspaceId),
       db
         .from("workspace_invitations")
-        .select("id, email, role, status, token, expires_at, created_at")
+        .select("id, email, role, status, token, expires_at, created_at, project_id, projects(name)")
         .eq("workspace_id", workspaceId)
         .order("created_at", { ascending: false }),
     ]);
@@ -92,7 +95,7 @@ export function useTeam() {
     );
 
     setInvitations(
-      (inviteRows ?? []).filter((i: any) => i.status === "pending"),
+      (inviteRows ?? []).filter((i: any) => i.status === "pending").map((i: any) => ({ ...i, project_name: i.projects?.name })),
     );
     setLoading(false);
   }, [workspaceId, ownerId]);
@@ -102,49 +105,27 @@ export function useTeam() {
   }, [load]);
 
   const inviteMembers = useCallback(
-    async (emails: string[], role: WorkspaceRole) => {
+    async (emails: string[], role: WorkspaceRole, scope?: InvitationScope) => {
       if (!workspaceId) return false;
       setBusy(true);
-      const { data: auth } = await supabase.auth.getUser();
-      const inviterName =
-        (auth.user?.user_metadata?.full_name as string) ??
-        auth.user?.email ??
-        "A teammate";
-      const rows = emails.map((email) => ({
-        workspace_id: workspaceId,
-        email: email.toLowerCase().trim(),
-        role,
-        invited_by: auth.user?.id ?? null,
-        status: "pending",
-      }));
-      const { data: inserted, error } = await db
-        .from("workspace_invitations")
-        .insert(rows)
-        .select("id, email, token");
-      setBusy(false);
-      if (error) {
-        toast.error(error.message ?? "Could not send invitations");
+      try {
+        if (role === "owner") throw new Error("Ownership cannot be granted by invitation");
+        const result = await inviteWorkspacePeople(workspaceId, emails, role, scope);
+        if (result.emailUnconfirmed) {
+          toast.warning(`${result.invitations} invitation(s) ready, but email delivery could not be confirmed for ${result.emailUnconfirmed}. Manage their links from Team.`);
+        } else if (result.invitations) {
+          toast.success(`${result.invitations} invitation(s) ready. Email accepted for delivery.`);
+        } else {
+          toast.info("These people already have the selected access.");
+        }
+        await load();
+        return true;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Could not create invitations. Please retry.");
         return false;
+      } finally {
+        setBusy(false);
       }
-      // Send branded invitation emails (non-blocking).
-      await Promise.all(
-        (inserted ?? []).map((inv: any) =>
-          sendAppEmail({
-            template: "workspace-invitation",
-            to: inv.email,
-            idempotencyKey: `invite-${inv.id}`,
-            data: {
-              inviterName,
-              workspaceName: currentWorkspace?.name ?? "a workspace",
-              role,
-              acceptUrl: inviteLink(inv.token),
-            },
-          }),
-        ),
-      );
-      toast.success(`${rows.length} invitation${rows.length > 1 ? "s" : ""} sent`);
-      await load();
-      return true;
     },
     [workspaceId, load, currentWorkspace],
   );
@@ -203,8 +184,9 @@ export function useTeam() {
         .single();
       if (error) return toast.error("Could not resend invitation");
       if (updated) {
-        await sendAppEmail({
+        const delivered = await sendAppEmail({
           template: "workspace-invitation",
+          entityId: updated.id,
           to: updated.email,
           idempotencyKey: `invite-resend-${updated.id}-${Date.now()}`,
           data: {
@@ -214,8 +196,9 @@ export function useTeam() {
             acceptUrl: inviteLink(updated.token),
           },
         });
+        if (delivered) toast.success("Invitation resent");
+        else toast.warning("Invitation renewed, but email delivery is unavailable. Copy its link to share it.");
       }
-      toast.success("Invitation resent");
       await load();
     },
     [load, currentWorkspace],

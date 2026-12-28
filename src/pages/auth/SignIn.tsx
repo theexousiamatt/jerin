@@ -1,31 +1,23 @@
+import { authReturnPath, authPath, safeReturnPath } from "@/lib/authReturn";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams, useLocation } from "react-router-dom";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import {
-  AuthLayout,
-  OrdoInput,
-  OrdoPasswordInput,
-  OrdoCheckbox,
-  OrdoButton,
-  OrdoAlert,
-  OrdoSocialButton,
-  friendlyAuthError,
-  useSocialAuth,
-} from "@/components/auth";
+import { friendlyAuthError, useSocialAuth } from "@/components/auth";
+import { JenriAuthLayout, JenriAuthIntro, JenriPasswordField, JenriSocialButton } from "@/components/jenri/JenriAuth";
+import { Loader2 } from "lucide-react";
 
 export default function SignIn() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const routerLocation = useLocation();
   const [params] = useSearchParams();
-  const { signIn: socialSignIn, pending: socialPending } = useSocialAuth();
+  const returnPath = authReturnPath(params);
 
   const inviteWorkspace = params.get("workspace");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(params.get("email") || "");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,8 +30,8 @@ export default function SignIn() {
   const redirectParam = params.get("redirect");
   const returnTo =
     (fromState?.pathname ? `${fromState.pathname}${fromState.search ?? ""}` : null) ??
-    (redirectParam && redirectParam.startsWith("/") ? redirectParam : null) ??
-    "/";
+    safeReturnPath(redirectParam, returnPath);
+  const { signIn: socialSignIn, pending: socialPending } = useSocialAuth(returnTo);
 
   if (loading) return null;
   if (user) return <Navigate to={returnTo} replace />;
@@ -47,90 +39,61 @@ export default function SignIn() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (busy) return;
+    setNeedsVerification(false);
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setBusy(false);
-    if (error) {
-      setError(friendlyAuthError(error));
-      return;
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) {
+        setError(friendlyAuthError(error));
+        setNeedsVerification(error.code === "email_not_confirmed" || /not confirmed/i.test(error.message));
+        return;
+      }
+      navigate(returnTo, { replace: true });
+    } catch (err) {
+      setError(friendlyAuthError(err));
+    } finally {
+      setBusy(false);
     }
-    navigate(returnTo, { replace: true });
   };
 
 
+
   return (
-    <AuthLayout
-      panelTitle={inviteWorkspace ? `Join ${inviteWorkspace}` : "Welcome back"}
-      panelSubtitle="Log in to access your workspace, manage projects, and collaborate with your team."
-    >
-      <div className="mx-auto w-full max-w-sm">
-        <div className="mb-7">
-          <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
-          <p className="mt-1 text-muted-foreground">Please enter your details to continue.</p>
+    <JenriAuthLayout page="sign-in">
+      <JenriAuthIntro
+        title="Welcome back"
+        subtitle={returnTo.startsWith("/auth/invite?") ? "Sign in to open your invitation." : "Pick up where you left off."}
+        accountSwitch={<>New to Jerin?{" "}
+          <Link to={authPath("/auth/sign-up", returnTo, email.trim())}>Create an account</Link>
+        </>}
+      />
+      {inviteWorkspace && <p className="jenri-auth-error jenri-auth-invite" role="status">
+        You've been invited to join <strong>{inviteWorkspace}</strong>.
+      </p>}
+      <section className="jenri-social-section" aria-label="Other ways to sign in">
+        <div className="jenri-social-actions">
+          <JenriSocialButton provider="google" busy={socialPending === "google"}
+            disabled={busy} onClick={() => void socialSignIn("google")} />
         </div>
-
-        {inviteWorkspace && (
-          <OrdoAlert variant="info" className="mb-5" title="You've been invited">
-            Sign in to join the <strong>{inviteWorkspace}</strong> workspace.
-          </OrdoAlert>
-        )}
-
-        {error && (
-          <OrdoAlert variant="error" className="mb-5">
-            {error}
-          </OrdoAlert>
-        )}
-
-        <form onSubmit={onSubmit} className="space-y-5">
-          <OrdoInput
-            label="Email address"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@company.com"
-            autoComplete="email"
-          />
-          <OrdoPasswordInput
-            label="Password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-          />
-
-          <div className="flex items-center justify-between">
-            <OrdoCheckbox checked={remember} onChange={setRemember} label="Remember me" />
-            <Link to="/auth/forgot-password" className="text-sm font-medium text-accent hover:underline">
-              Forgot password?
-            </Link>
-          </div>
-
-          <OrdoButton type="submit" loading={busy}>
-            Sign in
-          </OrdoButton>
-        </form>
-
-        <div className="my-7 flex items-center gap-3 text-[13px] uppercase tracking-wide text-[hsl(var(--text-tertiary))]">
-          <span className="h-px flex-1 bg-border" />
-          Or continue with
-          <span className="h-px flex-1 bg-border" />
+      </section>
+      <p className="jenri-social-label jenri-auth-separator">Or</p>
+      {error && <p className="jenri-auth-error" role="alert">{error}</p>}
+      {needsVerification && <Link className="jenri-utility-link" style={{display:"block", margin:"12px 0"}}
+        to={authPath("/auth/verify-email", returnTo, email.trim())}>Request a new verification email</Link>}
+      <form onSubmit={onSubmit} className="jenri-auth-form" style={{marginTop:error?16:0}}>
+        <label className="jerin-auth-label">Email address<input className="jenri-field" type="email" aria-label="Email address" placeholder="Email"
+          autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <div className="jerin-auth-label"><label htmlFor="jerin-auth-password">Password</label><JenriPasswordField id="jerin-auth-password" label="Password" required autoComplete="current-password"
+          value={password} onChange={e => setPassword(e.target.value)} /></div>
+        <div className="jenri-forgot">
+          <Link className="jenri-utility-link" to={authPath("/auth/forgot-password", returnTo, email.trim())}>Forgot password?</Link>
         </div>
-
-        <OrdoSocialButton
-          provider="google"
-          className="w-full"
-          loading={socialPending === "google"}
-          onClick={() => socialSignIn("google")}
-        />
-
-        <p className="mt-7 text-center text-sm text-muted-foreground">
-          Don't have an account?{" "}
-          <Link to="/auth/sign-up" className="font-semibold text-foreground hover:underline">
-            Sign up
-          </Link>
-        </p>
-      </div>
-    </AuthLayout>
+        <button type="submit" className="jenri-primary-button" disabled={busy || !!socialPending}>
+          {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+          Sign in
+        </button>
+      </form>
+    </JenriAuthLayout>
   );
 }

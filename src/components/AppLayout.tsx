@@ -1,14 +1,21 @@
+import { InvitationInbox } from "@/components/auth/InvitationInbox";
+import { WorkspaceRecovery } from "@/components/states/WorkspaceRecovery";
 import { Outlet, Navigate, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OrdoSidebar } from "@/components/OrdoSidebar";
 import { OrdoTopBar } from "@/components/OrdoTopBar";
+import { MobileNav } from "@/components/MobileNav";
+import { JerinCreateFlow } from "@/components/jenri/JerinCreateFlow";
 import { SidebarCollapseProvider, useSidebarCollapse } from "@/components/sidebar-collapse";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkspace } from "@/hooks/useWorkspace";
 
 function AppShell() {
   const { collapsed } = useSidebarCollapse();
+  const { pathname } = useLocation();
+  const projectDetailPage = /^\/projects\/[^/]+\/?$/.test(pathname);
+  const jerinMobilePage = pathname === "/projects" || pathname === "/";
   return (
     <div className="client-os min-h-screen bg-background">
       {/* Fixed structural sidebar */}
@@ -22,12 +29,18 @@ function AppShell() {
       </aside>
 
       <div className={cn("flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out", collapsed ? "lg:ml-[76px]" : "lg:ml-[268px]")}>
-        <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:gap-8 sm:p-8">
-          <OrdoTopBar />
-          <main className="flex min-w-0 flex-1 flex-col gap-6 sm:gap-8">
+        <div className={cn("flex min-w-0 flex-1 flex-col gap-6 p-4 sm:gap-8 sm:p-8", jerinMobilePage && "max-lg:gap-0 max-lg:p-0", projectDetailPage && "max-md:gap-0 max-md:p-0")}>
+          <div className={cn(jerinMobilePage && "max-lg:hidden", projectDetailPage && "max-md:hidden")}><OrdoTopBar /></div>
+          <main className={cn("flex min-w-0 flex-1 flex-col gap-6 sm:gap-8", jerinMobilePage && "max-lg:gap-0")}>
             <Outlet />
           </main>
+          <div
+            aria-hidden="true"
+            className={cn("jerin-mobile-nav-clearance shrink-0 lg:hidden", jerinMobilePage && "max-lg:hidden")}
+          />
         </div>
+        <MobileNav audience="studio" />
+        <JerinCreateFlow />
       </div>
     </div>
   );
@@ -42,63 +55,14 @@ function FullScreenLoader() {
 }
 
 export default function AppLayout() {
-  const { user, session, loading: authLoading } = useAuth();
-  const { workspaces, loading: wsLoading, resolved, error, role, debug } = useWorkspace();
+  const { user, loading: authLoading } = useAuth();
+  const { workspaces, loading: wsLoading, resolved, error, role } = useWorkspace();
   const location = useLocation();
-
-  const debugSnapshot = {
-    authUserId: user?.id ?? null,
-    sessionExists: Boolean(session),
-    accessTokenExists: Boolean(session?.access_token),
-    listWorkspacesResponse: debug.lastResponse,
-    parsedWorkspaceCount: debug.parsedWorkspaceCount,
-    useWorkspace: {
-      loading: wsLoading,
-      resolved,
-      error,
-      workspacesLength: workspaces.length,
-    },
-  };
-
   if (authLoading) return <FullScreenLoader />;
   if (!user) return <Navigate to="/auth" replace state={{ from: location }} />;
-
-  // Still loading, or the last fetch failed/has not resolved cleanly:
-  // never make a routing decision (especially onboarding) on an unresolved state.
-  if (wsLoading || (!resolved && error)) {
-    console.info("[AppLayout] workspace state unresolved, holding", {
-      ...debugSnapshot,
-      wsLoading,
-      resolved,
-      error,
-    });
-    return <FullScreenLoader />;
-  }
-
-  const shouldOnboard = workspaces.length === 0;
-  const onboardingCondition = `workspaces.length === 0 -> ${workspaces.length} === 0 (${shouldOnboard})`;
-  const decision =
-    shouldOnboard
-      ? "onboarding"
-      : role === "client"
-        ? "client"
-        : "dashboard";
-
-  console.info("[AppLayout] routing decision", {
-    ...debugSnapshot,
-    role,
-    workspaceCount: workspaces.length,
-    decision,
-    onboardingCondition,
-  });
-
-  if (decision === "onboarding") return <Navigate to="/onboarding" replace />;
-  if (decision === "client") return <Navigate to="/client" replace />;
-
-
-  return (
-    <SidebarCollapseProvider>
-      <AppShell />
-    </SidebarCollapseProvider>
-  );
+  if (wsLoading) return <FullScreenLoader />;
+  if (error || !resolved) return <WorkspaceRecovery />;
+  if (workspaces.length === 0) return <InvitationInbox />;
+  if (role === "client") return <Navigate to={location.pathname.startsWith("/projects/") ? `/client${location.pathname}${location.search}` : "/client"} replace />;
+  return <SidebarCollapseProvider><AppShell /></SidebarCollapseProvider>;
 }

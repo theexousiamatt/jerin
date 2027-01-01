@@ -24,7 +24,8 @@ Deno.serve(async req => {
   if (permissionError || !allowed) return reply({error:'Client email access denied'},403);
   if (Deno.env.get('JERIN_CLIENT_EMAIL_ENABLED') !== 'true') return reply({error:'Client email sending is not enabled yet'},503);
   const user = Deno.env.get('SMTP_USER'), password = Deno.env.get('SMTP_PASSWORD');
-  if (!user || !password) return reply({error:'Email service unavailable'},503);
+  const fromAddress = Deno.env.get('JERIN_CLIENT_FROM_EMAIL')?.trim() || user;
+  if (!user || !password || !fromAddress || !/^[^\s@<>,";]+@[^\s@<>,";]+\.[^\s@<>,";]+$/.test(fromAddress)) return reply({error:'Email service unavailable'},503);
   const {data:brand,error:brandError} = await admin.from('client_email_brand').select('*').eq('workspace_id',body.workspaceId).maybeSingle();
   const {data:ws,error:wsError} = await admin.from('workspaces').select('name').eq('id',body.workspaceId).single();
   if (brandError || wsError || !ws) return reply({error:'Branding unavailable'},503);
@@ -41,7 +42,7 @@ Deno.serve(async req => {
   const transport=nodemailer.createTransport({host:Deno.env.get('SMTP_HOST')??'smtp.hostinger.com',port:465,secure:true,auth:{user,pass:password},connectionTimeout:15000,greetingTimeout:15000,socketTimeout:25000,disableFileAccess:true,disableUrlAccess:true});
   try {
    attempted=true;
-   const result=await transport.sendMail({from:{name:sender,address:user},to:claim.recipient,subject:body.subject.trim(),text:body.message,
+   const result=await transport.sendMail({from:{name:sender,address:fromAddress},to:claim.recipient,subject:body.subject.trim(),text:body.message,
     html:emailHtml(body.message,sender,brand?.accent_color??'#262626',!!logo),
     attachments:logo?[{filename:logo.startsWith('data:image/png')?'logo.png':'logo.jpg',content:logo.split(',')[1],encoding:'base64',cid:'jerin-brand-logo',contentDisposition:'inline'}]:[]});
    if (!result.accepted?.length) throw Error('SMTP rejected');

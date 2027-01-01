@@ -20,3 +20,22 @@ export function normalizeReplyTo(value: unknown): string | undefined {
   const address = value.trim();
   return address.length <= 254 && /^[^\s@<>,";\x00-\x1f\x7f]+@[^\s@<>,";\x00-\x1f\x7f]+\.[^\s@<>,";\x00-\x1f\x7f]+$/.test(address) ? address : undefined;
 }
+
+/** Keep platform notifications separate from workspace-branded client mail. */
+export function resolveNotificationSmtp(read: (name: string) => string | undefined) {
+  const dedicated = {
+    host: read("JERIN_NOTIFICATION_SMTP_HOST"),
+    user: read("JERIN_NOTIFICATION_SMTP_USER"),
+    password: read("JERIN_NOTIFICATION_SMTP_PASSWORD"),
+    from: read("JERIN_NOTIFICATION_FROM_EMAIL"),
+  };
+  if (Object.values(dedicated).some(value => value !== undefined)) {
+    const fromAddress = resolveMailSender(undefined, dedicated.from);
+    if (!dedicated.host?.trim() || !dedicated.user?.trim() || !dedicated.password || !fromAddress) return undefined;
+    return { host: dedicated.host.trim(), user: dedicated.user.trim(), password: dedicated.password, fromAddress };
+  }
+  const user = read("SMTP_USER"), password = read("SMTP_PASSWORD");
+  const fromAddress = resolveMailSender(user, read("JERIN_TRANSACTIONAL_FROM_EMAIL"), read("JERIN_CLIENT_FROM_EMAIL"));
+  if (!user || !password || !fromAddress) return undefined;
+  return { host: read("SMTP_HOST")?.trim() || "smtp.hostinger.com", user, password, fromAddress };
+}

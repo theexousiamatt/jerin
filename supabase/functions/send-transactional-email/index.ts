@@ -4,7 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@10.0.16';
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts';
 import { buildAppUrl, inviteUrl, projectUrl } from '../_shared/app-url.ts';
-import { isAllowedMailRecipient, resolveMailSender } from '../_shared/mail-safety.ts';
+import { isAllowedMailRecipient, resolveNotificationSmtp } from '../_shared/mail-safety.ts';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Content-Type': 'application/json' };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
@@ -84,11 +84,10 @@ Deno.serve(async (req) => {
     // Caller-provided recipient, HTML, URLs and idempotency keys are ignored.
     if (!recipient || recipient.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(recipient)) return reply({ error: 'Recipient unavailable' }, 400);
     if (!isAllowedMailRecipient(recipient, Deno.env.get('SUPABASE_URL'), Deno.env.get('JERIN_TEST_RECIPIENT'))) return reply({ error: 'Recipient is not approved for staging email' }, 403);
-    const password = Deno.env.get('SMTP_PASSWORD');
-    const user = Deno.env.get('SMTP_USER');
-    const fromAddress = resolveMailSender(user, Deno.env.get('JERIN_TRANSACTIONAL_FROM_EMAIL'), Deno.env.get('JERIN_CLIENT_FROM_EMAIL'));
-    if (body.dryRun === true) return reply({ success: true, configured: Boolean(password && user && fromAddress) });
-    if (!password || !user || !fromAddress) return reply({ error: 'Email service unavailable' }, 503);
+    const smtp = resolveNotificationSmtp(name => Deno.env.get(name));
+    if (body.dryRun === true) return reply({ success: true, configured: Boolean(smtp) });
+    if (!smtp) return reply({ error: 'Email service unavailable' }, 503);
+    const { host, user, password, fromAddress } = smtp;
     const { data: suppression, error: suppressionError } = await admin.from('suppressed_emails').select('id').eq('email', recipient.toLowerCase()).maybeSingle();
     if (suppressionError) return reply({ error: 'Email preferences unavailable' }, 503);
     if (suppression) return reply({ error: 'Recipient has opted out of app emails' }, 409);
@@ -100,7 +99,7 @@ Deno.serve(async (req) => {
     const template = TEMPLATES[templateName];
     const html = await renderAsync(React.createElement(template.component, data));
     const subject = typeof template.subject === 'function' ? template.subject(data) : template.subject;
-    const transport = nodemailer.createTransport({ host: Deno.env.get('SMTP_HOST') ?? 'smtp.hostinger.com', port: 465, secure: true, auth: { user, pass: password }, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 25000, disableFileAccess: true, disableUrlAccess: true });
+    const transport = nodemailer.createTransport({ host, port: 465, secure: true, auth: { user, pass: password }, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 25000, disableFileAccess: true, disableUrlAccess: true });
     smtpAttempted = true;
     try {
       const result = await transport.sendMail({ from: { name: 'Jerin · Inspirare Studio', address: fromAddress }, to: recipient, subject: subject.replace(/[\r\n]/g,' '), html });

@@ -1,11 +1,9 @@
 import { format, parseISO } from "date-fns";
 import { useState } from "react";
-import { ClientRelationshipOverview } from "@/components/clients/ClientRelationshipOverview";
 import { Link, useNavigate } from "react-router-dom";
-import { useWorkTasks } from "@/hooks/useWorkTasks";
-import { filterWorkTasks } from "@/lib/myTasks";
 import { FolderKanban } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -20,58 +18,35 @@ import { buildStudioOverview } from "@/lib/studioDashboard";
 import "@/styles/jenri-home.css";
 
 type Overview = ReturnType<typeof buildStudioOverview>;
-interface Props {
-  workspaceName: string;
-  overview: Overview | null;
-  isLoading: boolean;
-  isError: boolean;
-  onRetry: () => void;
-}
-
-const homeAssets = "/jenri/home/";
-
-function Attention({ overview, from }: { overview: Overview | null; from: string }) {
-  const overdue = overview?.overdueTasks.length;
+export function ChangesRequested({ overview }: { overview: Overview | null }) {
   const revisions = overview?.changesRequested.length;
-  return <section className="jhm-attention" aria-labelledby="jhm-attention-heading">
-    <h2 id="jhm-attention-heading">Needs attention</h2>
-    <div className="jhm-attention-list">
-      <Link className="jhm-attention-row" to={`/tasks?view=overdue&assignee=all&from=${from}`}>
-        <span className="jhm-attention-icon jhm-overdue-icon"><img src={homeAssets + "overdue.png"} alt="" /></span>
-        <span>
-          <strong>{overdue ? `${overdue} Overdue ${overdue === 1 ? "task" : "tasks"}` : "Overdue tasks"}</strong>
-          <small>{overdue === undefined ? "Checking task deadlines…" : overdue > 0 ? "Review tasks past their due date." : "Nothing overdue. You’re all caught up."}</small>
+  return <Dialog>
+    <DialogTrigger asChild>
+      <button type="button" className="flex w-full min-w-0 items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5">
+        <span className="min-w-0">
+          <strong className="block text-sm font-medium">Changes requested</strong>
+          <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{revisions === undefined ? "Client feedback unavailable" : revisions ? `${revisions} ${revisions === 1 ? "deliverable needs" : "deliverables need"} revisions.` : "No deliverables need revisions."}</span>
         </span>
-      </Link>
-      <Dialog>
-        <DialogTrigger asChild>
-          <button type="button" className="jhm-attention-row">
-            <span className="jhm-attention-icon jhm-revisions-icon"><img src={homeAssets + "changes-requested.png"} alt="" /></span>
-            <span>
-              <strong>Changes requested</strong>
-              <small>{revisions === undefined ? "Checking client feedback…" : revisions ? `${revisions} ${revisions === 1 ? "deliverable needs" : "deliverables need"} revisions.` : "No deliverables need revisions."}</small>
-            </span>
-          </button>
-        </DialogTrigger>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-          <DialogTitle>Changes requested</DialogTitle>
-          <DialogDescription>Deliverables that clients have sent back for revision.</DialogDescription>
-          {overview?.changesRequested.length ? <ul className="divide-y divide-border">
-            {overview.changesRequested.map(item => <li key={item.id}>
-              <Link className="block rounded-lg px-3 py-3 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
-                to={`/projects/${item.project_id}?tab=deliverables&deliverable=${item.id}`}>
-                <strong className="block break-words text-sm">{item.title}</strong>
-                <span className="text-sm text-muted-foreground">{overview.projectName(item.project_id)}</span>
-              </Link>
-            </li>)}
-          </ul> : <p role="status" className="text-sm">{overview ? "You’re all caught up." : "Client feedback is currently unavailable."}</p>}
-        </DialogContent>
-      </Dialog>
-    </div>
-  </section>;
+        <span className="shrink-0 text-xs font-medium text-muted-foreground">{revisions ?? "—"} <span aria-hidden="true">›</span></span>
+      </button>
+    </DialogTrigger>
+    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <DialogTitle>Changes requested</DialogTitle>
+      <DialogDescription>Deliverables that clients have sent back for revision.</DialogDescription>
+      {overview?.changesRequested.length ? <ul className="divide-y divide-border">
+        {overview.changesRequested.map(item => <li key={item.id}>
+          <Link className="block rounded-lg px-3 py-3 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+            to={`/projects/${item.project_id}?tab=deliverables&deliverable=${item.id}`}>
+            <strong className="block break-words text-sm">{item.title}</strong>
+            <span className="text-sm text-muted-foreground">{overview.projectName(item.project_id)}</span>
+          </Link>
+        </li>)}
+      </ul> : <p role="status" className="text-sm">{overview ? "You’re all caught up." : "Client feedback is currently unavailable."}</p>}
+    </DialogContent>
+  </Dialog>;
 }
 
-function ProjectCarousel({ overview }: { overview: Overview }) {
+export function ProjectCarousel({ overview }: { overview: Overview }) {
   const navigate = useNavigate();
   const { data: memberProjects = [] } = useProjects();
   const { user } = useAuth();
@@ -83,9 +58,7 @@ function ProjectCarousel({ overview }: { overview: Overview }) {
       <FolderKanban size={27} strokeWidth={1.5} aria-hidden="true" />
       <h3>No active projects yet</h3>
       <p>Start a project to see its progress here.</p>
-      <button type="button" onClick={() => window.dispatchEvent(new Event("jerin:open-create"))}>
-        Create a project
-      </button>
+      <Button size="sm" className="rounded-lg" type="button" onClick={() => window.dispatchEvent(new Event("jerin:open-create"))}>Create a project</Button>
     </div>
   );
 
@@ -143,60 +116,21 @@ function ProjectCarousel({ overview }: { overview: Overview }) {
   </div>;
 }
 
-export function JerinHomeMobile({ workspaceName, overview, isLoading, isError, onRetry }: Props) {
+export function JerinHomeHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { user } = useAuth();
-  const { data: taskData } = useWorkTasks();
-  const now = new Date();
-  const assignedCount = taskData ? filterWorkTasks(taskData.tasks, taskData.assignees, user?.id, "open", true, now).length : null;
-  const from = format(now, "yyyy-MM-dd");
-  const stats = [
-    { label: "Active Projects", value: overview?.activeProjects.length ?? null, path: "/projects?view=active" },
-    { label: "Assigned Tasks", value: assignedCount, path: "/tasks?view=open&assignee=me" },
-  ];
-
-  return <div className="jhm-shell" aria-label="Workspace dashboard">
-    <header className="jhm-header">
-      <img className="jhm-brand" src="/jenri/home/mark.svg" width={29} height={38} alt="Jerin" />
-      <div className="jhm-header-actions">
-        <div className="jhm-notifications"><NotificationButton icon={homeAssets + "bell.svg"} /></div>
-        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-          <SheetTrigger asChild><button type="button" className="jhm-menu" aria-label="Open workspace menu">
-            <img src="/jenri/home/menu.svg" alt="" />
-          </button></SheetTrigger>
-          <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#351001]/80">
-            <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
-            <OrdoSidebar onNavigate={() => setMenuOpen(false)} />
-          </SheetContent>
-        </Sheet>
-      </div>
-    </header>
-    <div className="jhm-main">
-      <section className="jhm-overview-panel" aria-label="Your workspace">
-        <div className="jhm-overview-head">
-          <span>Your Workspace</span>
-          <h1>{workspaceName}</h1>
-        </div>
-        <div className="jhm-stat-grid">
-          {stats.map((stat) => <Link to={stat.path} key={stat.label}
-            className="jhm-stat">
-            <span>{stat.label}</span>
-            <strong>{isLoading ? "–" : stat.value === null ? "–" : stat.value}</strong>
-          </Link>)}
-        </div>
-      </section>
-      <div className="px-1"><ClientRelationshipOverview/></div>
-      <Attention overview={overview} from={from} />
-      <section className="jhm-projects-section" aria-labelledby="jhm-projects-heading">
-        <div className="jhm-projects-header">
-          <h2 id="jhm-projects-heading">Active projects</h2>
-          <Link to="/projects?view=active">See all</Link>
-        </div>
-        {isLoading ? <div className="jhm-project-loading" role="status">Loading projects…</div> :
-          isError || !overview ? <div className="jhm-project-loading" role="alert">
-            Couldn't load projects. <button type="button" onClick={onRetry}>Try again</button>
-          </div> : <ProjectCarousel overview={overview} />}
-      </section>
+  return <header className="flex items-center justify-between gap-3 md:hidden">
+    <img src="/jenri/home/mark.svg" width={26} height={34} alt="Jerin" />
+    <div className="flex items-center gap-2">
+      <NotificationButton />
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetTrigger asChild><button type="button" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Open workspace menu">
+          <img className="h-5 w-5" src="/jenri/home/menu.svg" alt="" />
+        </button></SheetTrigger>
+        <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#351001]/80">
+          <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
+          <OrdoSidebar onNavigate={() => setMenuOpen(false)} />
+        </SheetContent>
+      </Sheet>
     </div>
-  </div>;
+  </header>;
 }

@@ -224,3 +224,31 @@
   background-color: hsl(var(--popover));
   color: hsl(var(--popover-foreground));
 }
+
+/* Workspace overview: same Jerin token palette, more compact operational surfaces. */
+.jerin-dashboard-topbar :is([aria-label="Notifications"],[aria-label^="Notifications,"],[aria-label="Account menu"],[aria-label="Open navigation"]) {
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  box-shadow: none;
+  transform: none;
+}
+.jerin-dashboard-topbar :has(> input[aria-label="Search workspace"]) {
+  width: clamp(224px, 24vw, 300px);
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  box-shadow: none;
+  padding: 8px 12px;
+}
+.jerin-dashboard-topbar :has(> input[aria-label="Search workspace"]):focus-within {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.jerin-dashboard :is([aria-label="Notifications"],[aria-label^="Notifications,"]) {
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  box-shadow: none;
+}
+.jerin-dashboard-topbar [aria-label="Account menu"] { min-height: 40px; }
+.jerin-dashboard-topbar input[aria-label="Search workspace"]::placeholder {
+  color: hsl(var(--muted-foreground));
+}

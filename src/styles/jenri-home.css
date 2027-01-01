@@ -235,3 +235,46 @@
 @media (prefers-reduced-motion:reduce) {
   .jhm-shell *, .jhm-shell *::before, .jhm-shell *::after { transition:none !important; scroll-behavior:auto !important; }
 }
+
+/* Dashboard carousel retains its cover, members, progress and action menu,
+   with the same restrained surface and horizontal rhythm as the overview. */
+.jerin-dashboard {
+  --jhm-espresso: hsl(var(--primary));
+  --jhm-cream: hsl(var(--card));
+  --jhm-walnut: hsl(var(--muted-foreground));
+}
+.jerin-dashboard .jhm-carousel {
+  gap: 12px;
+  padding: 16px;
+  scroll-padding-left: 16px;
+}
+.jerin-dashboard .jhm-project-card {
+  flex: 0 0 min(310px, 86%);
+  height: auto;
+  min-height: 188px;
+  padding: 16px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 10px;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: none;
+}
+.jerin-dashboard .jhm-cover { border-radius: 8px; }
+.jerin-dashboard .jhm-card-heading strong { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.jerin-dashboard .jhm-card-top { height: auto; min-height: 43px; }
+.jerin-dashboard .jhm-card-heading small { white-space: normal; line-height: 1.4; }
+.jerin-dashboard .jhm-options { width: 32px; height: 32px; flex-basis: 32px; border-radius: 8px; border: 1px solid hsl(var(--border)); }
+.jerin-dashboard .jhm-project-card :is(button,a):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.jerin-dashboard .jhm-track { height: 6px; background: hsl(var(--muted)); }
+.jerin-dashboard .jhm-due { background: transparent; padding: 0; font-size: 12px; color: hsl(var(--muted-foreground)); font-weight: 500; }
+.jerin-dashboard .jhm-project-empty {
+  margin: 0;
+  min-height: auto;
+  border-radius: 0;
+  padding: 20px 16px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  gap: 8px;
+}
+.jerin-dashboard .jhm-project-empty h3 { font-weight: 500; font-size: 14px; }
+.jerin-dashboard .jhm-project-empty button { border-radius: 8px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); cursor: pointer; }

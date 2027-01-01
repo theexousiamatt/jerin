@@ -16,22 +16,23 @@ function AppShell() {
   const {role}=useWorkspace();
   const { pathname } = useLocation();
   const projectDetailPage = /^\/projects\/[^/]+\/?$/.test(pathname);
-  const jerinMobilePage = pathname === "/projects" || pathname === "/";
+  const jerinMobilePage = pathname === "/projects";
+  const dashboardPage = pathname === "/";
   return (
     <div className="client-os min-h-screen bg-background">
       {/* Fixed structural sidebar */}
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-300 ease-in-out lg:block",
-          collapsed ? "w-[76px]" : "w-[268px]",
+          collapsed ? "w-[72px]" : "w-[240px]",
         )}
       >
         <OrdoSidebar collapsed={collapsed} />
       </aside>
 
-      <div className={cn("flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out", collapsed ? "lg:ml-[76px]" : "lg:ml-[268px]")}>
-        <div className={cn("flex min-w-0 flex-1 flex-col gap-6 p-4 sm:gap-8 sm:p-8", jerinMobilePage && "max-lg:gap-0 max-lg:p-0", projectDetailPage && "max-md:gap-0 max-md:p-0")}>
-          <div className={cn(jerinMobilePage && "max-lg:hidden", projectDetailPage && "max-md:hidden")}><OrdoTopBar /></div>
+      <div className={cn("flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out", collapsed ? "lg:ml-[72px]" : "lg:ml-[240px]")}>
+        <div className={cn("flex min-w-0 flex-1 flex-col gap-6 p-4 sm:gap-8 sm:p-8", jerinMobilePage && "max-lg:gap-0 max-lg:p-0", dashboardPage && "gap-5 p-4 sm:gap-5 sm:p-6 lg:p-7", projectDetailPage && "max-md:gap-0 max-md:p-0")}>
+          <div className={cn(jerinMobilePage && "max-lg:hidden", dashboardPage && "max-md:hidden", projectDetailPage && "max-md:hidden")}><OrdoTopBar dashboard={dashboardPage} /></div>
           <main className={cn("flex min-w-0 flex-1 flex-col gap-6 sm:gap-8", jerinMobilePage && "max-lg:gap-0")}>
             <Outlet />
           </main>

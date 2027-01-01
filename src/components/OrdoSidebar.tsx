@@ -21,18 +21,24 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
   const items = navForRole(role);
 
   const settingsItem = items.find((i) => i.url === "/settings");
-  const mainItems = items.filter((i) => i.url !== "/settings");
+  const groups = [
+    { label: "Workspace", urls: ["/", "/clients", "/projects", "/tasks"] },
+    { label: "Tools", urls: ["/ask-jerin"] },
+    { label: "Collaboration", urls: ["/team", "/inbox", "/activity"] },
+  ].map(group => ({...group, items: group.urls.flatMap(url => items.filter(item => item.url === url))})).filter(group => group.items.length);
+  const remaining = items.filter(item => item.url !== "/settings" && !groups.some(group => group.items.includes(item)));
+  if (remaining.length) groups.push({label:"More",urls:remaining.map(item=>item.url),items:remaining});
 
   const isActive = (url: string, end?: boolean) =>
     end ? pathname === url : pathname === url || pathname.startsWith(url + "/");
 
   const linkClass = (active: boolean) =>
     cn(
-      "flex items-center rounded-small py-2.5 text-sm font-medium transition-colors",
+      "flex min-h-9 items-center rounded-md py-2 text-[13px] font-medium transition-colors",
       collapsed ? "justify-center px-2.5" : "px-3",
-      "text-white/65 hover:bg-white/[0.08] hover:text-white/90",
+      "text-white/75 hover:bg-white/[0.08] hover:text-white",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
-      active && "bg-white/[0.12] text-white hover:text-white",
+      active && "bg-white/[0.14] text-white hover:text-white font-semibold",
     );
 
   const renderItem = (item: NavItem) => {
@@ -47,8 +53,8 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
             aria-label={collapsed ? item.title : undefined}
             className={linkClass(active)}
           >
-            <item.icon className={cn("h-5 w-5 shrink-0", !collapsed && "mr-3")} aria-hidden="true" />
-            {!collapsed && <span className="animate-fade-in whitespace-nowrap">{item.title}</span>}
+            <item.icon className={cn("h-[18px] w-[18px] shrink-0", !collapsed && "mr-2.5")} aria-hidden="true" />
+            {!collapsed && <span className="whitespace-nowrap">{item.title}</span>}
           </NavLink>
         </SidebarTooltip>
       </li>
@@ -58,14 +64,14 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
   return (
     <nav
       aria-label="Workspace navigation"
-      className={cn("flex h-full flex-col bg-[hsl(var(--sidebar-brand))] py-6", collapsed ? "px-2" : "px-4")}
+      className={cn("flex h-full flex-col overflow-y-auto bg-[hsl(var(--sidebar-brand))] py-5", collapsed ? "px-2" : "px-4")}
     >
       {/* Header / logo */}
       <div className={cn("flex items-center pb-4", collapsed ? "justify-center px-2" : "gap-3 px-2")}>
         {collapsed ? (
           <OrdoIcon tone="dark" className="h-7 w-7" title="Jerin" />
         ) : (
-          <OrdoLogo tone="dark" className="h-7 animate-fade-in" />
+          <OrdoLogo tone="dark" className="h-7" />
         )}
       </div>
 
@@ -75,7 +81,12 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
       </div>
 
       {/* Nav items */}
-      <ul className="flex flex-1 flex-col gap-1">{mainItems.map(renderItem)}</ul>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-2">
+        {groups.map(group => <div key={group.label}>
+          {!collapsed && <p className="mb-1.5 px-3 text-[11px] font-medium text-white/65">{group.label}</p>}
+          <ul aria-label={group.label} className="flex flex-col gap-0.5">{group.items.map(renderItem)}</ul>
+        </div>)}
+      </div>
 
       {/* Settings */}
       {settingsItem && (
@@ -87,8 +98,8 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
               aria-label={collapsed ? settingsItem.title : undefined}
               className={linkClass(isActive(settingsItem.url, settingsItem.end))}
             >
-              <settingsItem.icon className={cn("h-5 w-5 shrink-0", !collapsed && "mr-3")} aria-hidden="true" />
-              {!collapsed && <span className="animate-fade-in whitespace-nowrap">{settingsItem.title}</span>}
+              <settingsItem.icon className={cn("h-[18px] w-[18px] shrink-0", !collapsed && "mr-2.5")} aria-hidden="true" />
+              {!collapsed && <span className="whitespace-nowrap">{settingsItem.title}</span>}
             </NavLink>
           </SidebarTooltip>
         </div>
@@ -110,7 +121,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
         ) : (
           <>
             <PanelLeftClose className="mr-3 h-5 w-5 shrink-0" aria-hidden="true" />
-            <span className="animate-fade-in whitespace-nowrap">Collapse</span>
+            <span className="whitespace-nowrap">Collapse</span>
           </>
         )}
       </button>

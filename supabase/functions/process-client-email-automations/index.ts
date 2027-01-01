@@ -17,7 +17,8 @@ Deno.serve(async req=>{
  if(!secret||secret.length<32||!supplied||supplied.length>1024||!await equalSecret(secret,supplied))return reply({error:'Unauthorized'},401);
  if(Deno.env.get('JERIN_CLIENT_EMAIL_ENABLED')!=='true'||Deno.env.get('JERIN_EMAIL_AUTOMATIONS_ENABLED')!=='true')return reply({enabled:false});
  const user=Deno.env.get('SMTP_USER'),password=Deno.env.get('SMTP_PASSWORD');
- if(!user||!password)return reply({error:'Email transport unavailable'},503);
+ const fromAddress = Deno.env.get('JERIN_CLIENT_FROM_EMAIL')?.trim() || user;
+ if (!user || !password || !fromAddress || !/^[^\s@<>,";]+@[^\s@<>,";]+\.[^\s@<>,";]+$/.test(fromAddress))return reply({error:'Email transport unavailable'},503);
  const admin=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
  const {error:reconcileError}=await admin.rpc('jerin_reconcile_automations');
  if(reconcileError)return reply({error:'Queue reconciliation unavailable'},503);
@@ -49,7 +50,7 @@ Deno.serve(async req=>{
    const transport=nodemailer.createTransport({host:Deno.env.get('SMTP_HOST')??'smtp.hostinger.com',port:465,secure:true,auth:{user,pass:password},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,disableFileAccess:true,disableUrlAccess:true});
    try{
     attempted=true;
-    const result=await transport.sendMail({from:{name:sender,address:user},to:claim.recipient,subject,text:body,html:emailHtml(body,sender,brand.data?.accent_color??'#262626',!!logo),
+    const result=await transport.sendMail({from:{name:sender,address:fromAddress},to:claim.recipient,subject,text:body,html:emailHtml(body,sender,brand.data?.accent_color??'#262626',!!logo),
      attachments:logo?[{filename:logo.startsWith('data:image/png')?'logo.png':'logo.jpg',content:logo.split(',')[1],encoding:'base64',cid:'jerin-brand-logo',contentDisposition:'inline'}]:[]});
     if(!result.accepted?.length)throw Error('SMTP rejected');
    }finally{transport.close();}

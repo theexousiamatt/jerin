@@ -1,8 +1,10 @@
 /** Canonical origin for links shared outside the app. Set VITE_APP_URL per environment. */
 
-const PRODUCTION_APP_URL = "https://ordo.inspirarestudio.com";
+const PRODUCTION_APP_URL = "https://workspace.usejerin.app";
 
 function resolveBaseUrl(): string {
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  if (origin === PRODUCTION_APP_URL || origin === "https://staging.usejerin.app") return origin;
   const configured = (import.meta.env.VITE_APP_URL as string | undefined)?.trim();
   return (configured || PRODUCTION_APP_URL).replace(/\/+$/, "");
 }
@@ -17,7 +19,7 @@ export const APP_URL = resolveBaseUrl();
  * Always rooted at the canonical {@link APP_URL}.
  *
  * @example buildAppUrl("/projects/123", { task: "abc" })
- *   -> "https://ordo.inspirarestudio.com/projects/123?task=abc"
+ *   -> "https://workspace.usejerin.app/projects/123?task=abc"
  */
 export function buildAppUrl(path: string, params?: Record<string, string | number | undefined | null>): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;

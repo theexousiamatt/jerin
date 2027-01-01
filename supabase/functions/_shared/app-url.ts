@@ -1,21 +1,19 @@
-/**
- * Canonical application URL for Edge Functions / server-side email rendering.
- *
- * Single source of truth for deep links generated on the server. Configure with
- * the `APP_URL` secret (e.g. https://ordo.inspirarestudio.com). Never emit preview, staging, or localhost URLs in production emails.
- */
-
-const PRODUCTION_APP_URL = "https://ordo.inspirarestudio.com";
-
-export const APP_URL: string = (() => {
+/** Canonical application origins. An isolated Jerin project cannot fall back to production. */
+const PRODUCTION_APP_URL = "https://workspace.usejerin.app";
+const STAGING_APP_URL = "https://staging.usejerin.app";
+export function resolveEdgeAppUrl(configured: string | undefined, supabaseUrl: string | undefined): string {
+  let hostname = "";
+  try { hostname = new URL(supabaseUrl ?? "").hostname; } catch { /* unknown environment */ }
+  if (hostname === "hvnstyscziykayzadnzn.supabase.co") return STAGING_APP_URL;
+  if (hostname === "ilvqopsvyacegotplstw.supabase.co") return PRODUCTION_APP_URL;
+  return configured?.trim().replace(/\/+$/, "") || PRODUCTION_APP_URL;
+}
+export const APP_URL = (() => {
   try {
-    // deno-lint-ignore no-explicit-any
-    const env = (globalThis as any).Deno?.env?.get?.("APP_URL") as string | undefined;
-    if (env && env.trim()) return env.trim().replace(/\/+$/, "");
-  } catch {
-    /* ignore */
-  }
-  return PRODUCTION_APP_URL;
+    // Keep Node and Deno test contexts compatible.
+    const env = (globalThis as { Deno?: { env?: { get?: (key: string) => string | undefined } } }).Deno?.env;
+    return resolveEdgeAppUrl(env?.get?.("APP_URL"), env?.get?.("SUPABASE_URL"));
+  } catch { return PRODUCTION_APP_URL; }
 })();
 
 /** Build an absolute application URL from a path and optional query params. */

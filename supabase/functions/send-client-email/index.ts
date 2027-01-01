@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.105.1';
 import nodemailer from 'npm:nodemailer@10.0.16';
+import { isAllowedMailRecipient } from '../_shared/mail-safety.ts';
 import { emailHtml, emailKinds, validLogo } from '../_shared/client-email.ts';
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Content-Type': 'application/json' };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
@@ -23,6 +24,7 @@ Deno.serve(async req => {
   const {data:allowed,error:permissionError} = await admin.rpc('can_manage_workspace',{_workspace_id:body.workspaceId,_user_id:auth.user.id});
   if (permissionError || !allowed) return reply({error:'Client email access denied'},403);
   if (Deno.env.get('JERIN_CLIENT_EMAIL_ENABLED') !== 'true') return reply({error:'Client email sending is not enabled yet'},503);
+  if (!isAllowedMailRecipient(body.expectedEmail, Deno.env.get('SUPABASE_URL'), Deno.env.get('JERIN_TEST_RECIPIENT'))) return reply({error:'Recipient is not approved for staging email'},403);
   const user = Deno.env.get('SMTP_USER'), password = Deno.env.get('SMTP_PASSWORD');
   const fromAddress = Deno.env.get('JERIN_CLIENT_FROM_EMAIL')?.trim() || user;
   if (!user || !password || !fromAddress || !/^[^\s@<>,";]+@[^\s@<>,";]+\.[^\s@<>,";]+$/.test(fromAddress)) return reply({error:'Email service unavailable'},503);
@@ -39,6 +41,7 @@ Deno.serve(async req => {
   if (claim.state==='sent') return reply({success:true,alreadySent:true});
   if (claim.state!=='claimed') return reply({error:({automation_pending:'This lifecycle email is already scheduled or handled by automation. Choose a custom email for a separate message.',denied:'Client or project unavailable',recipient_changed:'Client email changed or is unavailable; refresh the draft',suppressed:'Recipient has opted out of app emails',limited:'Email limit reached. Try later',sending:'Email is in progress or needs review. Do not resend',uncertain:'Delivery is uncertain. Do not resend',failed:'Previous attempt failed. Review history before preparing a new draft',conflict:'This send request was already used for another draft'} as Record<string,string>)[claim.state] ?? 'Email could not be sent'},409);
   id=claim.id;
+  if (!isAllowedMailRecipient(claim.recipient, Deno.env.get('SUPABASE_URL'), Deno.env.get('JERIN_TEST_RECIPIENT'))) throw Error('Recipient is not approved for staging email');
   const transport=nodemailer.createTransport({host:Deno.env.get('SMTP_HOST')??'smtp.hostinger.com',port:465,secure:true,auth:{user,pass:password},connectionTimeout:15000,greetingTimeout:15000,socketTimeout:25000,disableFileAccess:true,disableUrlAccess:true});
   try {
    attempted=true;

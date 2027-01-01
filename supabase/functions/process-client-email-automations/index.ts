@@ -1,5 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.105.1';
 import nodemailer from 'npm:nodemailer@10.0.16';
+import { isAllowedMailRecipient } from '../_shared/mail-safety.ts';
 import {defaultTemplates,personalise,emailHtml,validLogo,type EmailKind} from '../_shared/client-email.ts';
 
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
@@ -22,11 +23,12 @@ Deno.serve(async req=>{
  const admin=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
  const {error:reconcileError}=await admin.rpc('jerin_reconcile_automations');
  if(reconcileError)return reply({error:'Queue reconciliation unavailable'},503);
- const {data:jobs,error:jobsError}=await admin.from('client_email_automation_jobs').select('id,workspace_id,client_id,project_id,kind')
+ const {data:jobs,error:jobsError}=await admin.from('client_email_automation_jobs').select('id,workspace_id,client_id,project_id,kind,recipient_at_event')
   .eq('status','queued').lte('available_at',new Date().toISOString()).order('available_at').limit(3);
  if(jobsError)return reply({error:'Queue unavailable'},503);
  let sent=0,skipped=0,errors=0;
  for(const job of jobs??[]){
+  if (!isAllowedMailRecipient(job.recipient_at_event, Deno.env.get('SUPABASE_URL'), Deno.env.get('JERIN_TEST_RECIPIENT'))) {skipped++;continue;}
   let claimed=false,attempted=false;
   try{
    const [client,project,workspace,brand,template]=await Promise.all([
@@ -47,6 +49,7 @@ Deno.serve(async req=>{
    if(claimError||!claim)throw Error('Cannot claim job');
    if(claim.state!=='claimed'){skipped++;continue;}
    claimed=true;
+   if (!isAllowedMailRecipient(claim.recipient, Deno.env.get('SUPABASE_URL'), Deno.env.get('JERIN_TEST_RECIPIENT'))) throw Error('Recipient is not approved for staging email');
    const transport=nodemailer.createTransport({host:Deno.env.get('SMTP_HOST')??'smtp.hostinger.com',port:465,secure:true,auth:{user,pass:password},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,disableFileAccess:true,disableUrlAccess:true});
    try{
     attempted=true;

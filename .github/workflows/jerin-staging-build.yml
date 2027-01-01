@@ -17,6 +17,7 @@ jobs:
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_0lKSJH7IZzMg2VTpniGSvw_LASDlX2Z
       VITE_SUPABASE_ANON_KEY: sb_publishable_0lKSJH7IZzMg2VTpniGSvw_LASDlX2Z
       VITE_SUPABASE_PROJECT_ID: hvnstyscziykayzadnzn
+      VITE_APP_URL: https://staging.usejerin.app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,6 +31,7 @@ jobs:
       - name: Verify isolated build and prevent indexing
         run: |
           grep -R -l 'hvnstyscziykayzadnzn' dist/assets
+          grep -R -l 'https://staging.usejerin.app' dist/assets
           if grep -R -l 'ilvqopsvyacegotplstw' dist; then echo 'Production project found in staging output'; exit 1; fi
           printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
           sed -i 's|<head>|<head><meta name="robots" content="noindex,nofollow">|' dist/index.html

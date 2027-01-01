@@ -13,12 +13,17 @@ INSERT INTO public.workspace_members(workspace_id,user_id,role,status) VALUES
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000001',true),set_config('request.jwt.claim.role','authenticated',true);
 INSERT INTO public.clients(id,workspace_id,name,email) VALUES('b3000000-0000-4000-8000-000000000001','b2000000-0000-4000-8000-000000000001','Customer','customer@example.invalid');
-INSERT INTO public.client_email_brand(workspace_id,sender_name) VALUES('b2000000-0000-4000-8000-000000000001','Fixture Brand');
+INSERT INTO public.client_email_brand(workspace_id,sender_name,reply_to) VALUES('b2000000-0000-4000-8000-000000000001','Fixture Brand','reply@example.invalid');
 INSERT INTO public.client_email_templates(workspace_id,kind,subject,body) VALUES('b2000000-0000-4000-8000-000000000001','welcome','Hi','Welcome');
 DO $$ BEGIN
  IF has_function_privilege('authenticated','public.jerin_claim_client_email(uuid,uuid,uuid,uuid,uuid,text,text,text,text,text)','EXECUTE') THEN RAISE EXCEPTION 'Browser can claim SMTP'; END IF;
  IF has_table_privilege('authenticated','public.client_email_history','INSERT') THEN RAISE EXCEPTION 'Browser can fabricate history'; END IF;
  IF (SELECT count(*) FROM public.client_email_brand)<>1 THEN RAISE EXCEPTION 'Manager cannot read brand';END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.client_email_brand WHERE reply_to='reply@example.invalid') THEN RAISE EXCEPTION 'Reply-to not saved'; END IF;
+ BEGIN
+  UPDATE public.client_email_brand SET reply_to='one@example.invalid,two@example.invalid';
+  RAISE EXCEPTION 'Multiple reply-to addresses accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
 SELECT set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000002',true);
 DO $$ BEGIN

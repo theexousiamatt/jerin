@@ -35,6 +35,15 @@ DO $$ DECLARE created_id uuid; BEGIN
  IF NOT EXISTS (SELECT 1 FROM public.projects WHERE id=created_id AND client_record_id='a3000000-0000-4000-8000-000000000001' AND client_id IS NULL) THEN RAISE EXCEPTION 'CRM link is incorrect'; END IF;
  IF (SELECT count(*) FROM public.project_members WHERE project_id=created_id AND user_id=auth.uid())<>1 THEN RAISE EXCEPTION 'Missing owner membership'; END IF;
  IF (SELECT count(*) FROM public.tasks WHERE project_id=created_id AND due_date='2026-12-31')<>1 THEN RAISE EXCEPTION 'Plan item missing or date incorrect'; END IF;
+ INSERT INTO public.milestones(workspace_id,project_id,title,status)
+ VALUES('a2000000-0000-4000-8000-000000000001',created_id,'QA manual milestone','pending');
+ BEGIN
+  INSERT INTO public.milestones(workspace_id,project_id,title)
+  VALUES('a2000000-0000-4000-8000-000000000002',created_id,'Mismatched workspace');
+  RAISE EXCEPTION 'Cross-tenant milestone workspace allowed';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ UPDATE public.milestones SET status='completed',completed=true,completed_at=now() WHERE project_id=created_id AND title='QA manual milestone';
+ IF NOT EXISTS(SELECT 1 FROM public.milestones WHERE project_id=created_id AND title='QA manual milestone' AND status='completed') THEN RAISE EXCEPTION 'Manual milestone completion failed'; END IF; 
  UPDATE public.projects SET visibility='restricted' WHERE id=created_id;
  IF EXISTS (SELECT 1 FROM public.project_members WHERE project_id=created_id AND role='client') THEN RAISE EXCEPTION 'CRM linkage granted client portal access'; END IF;
  BEGIN

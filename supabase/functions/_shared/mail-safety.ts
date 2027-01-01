@@ -13,3 +13,10 @@ export function resolveMailSender(user: string | undefined, dedicatedSender: str
   const address = dedicatedSender?.trim() || clientSender?.trim() || user?.trim();
   return address && /^[^\s@<>,";]+@[^\s@<>,";]+\.[^\s@<>,";]+$/.test(address) ? address : undefined;
 }
+
+/** A workspace reply address never changes the verified sending domain. */
+export function normalizeReplyTo(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const address = value.trim();
+  return address.length <= 254 && /^[^\s@<>,";\x00-\x1f\x7f]+@[^\s@<>,";\x00-\x1f\x7f]+\.[^\s@<>,";\x00-\x1f\x7f]+$/.test(address) ? address : undefined;
+}

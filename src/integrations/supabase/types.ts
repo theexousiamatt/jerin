@@ -120,18 +120,21 @@ export type Database = {
           sender_name: string
           accent_color: string
           logo_data: string | null
+          reply_to: string | null
         }
         Insert: {
           workspace_id: string
           sender_name: string
           accent_color?: string
           logo_data?: string | null
+          reply_to?: string | null
         }
         Update: {
           workspace_id?: string
           sender_name?: string
           accent_color?: string
           logo_data?: string | null
+          reply_to?: string | null
         }
         Relationships: []
       }

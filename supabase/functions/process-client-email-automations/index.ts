@@ -1,6 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.105.1';
 import nodemailer from 'npm:nodemailer@10.0.16';
-import { isAllowedMailRecipient } from '../_shared/mail-safety.ts';
+import { isAllowedMailRecipient, normalizeReplyTo } from '../_shared/mail-safety.ts';
 import {defaultTemplates,personalise,emailHtml,validLogo,type EmailKind} from '../_shared/client-email.ts';
 
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
@@ -53,7 +53,7 @@ Deno.serve(async req=>{
    const transport=nodemailer.createTransport({host:Deno.env.get('SMTP_HOST')??'smtp.hostinger.com',port:465,secure:true,auth:{user,pass:password},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000,disableFileAccess:true,disableUrlAccess:true});
    try{
     attempted=true;
-    const result=await transport.sendMail({from:{name:sender,address:fromAddress},to:claim.recipient,subject,text:body,html:emailHtml(body,sender,brand.data?.accent_color??'#262626',!!logo),
+    const result=await transport.sendMail({from:{name:sender,address:fromAddress},replyTo:normalizeReplyTo(brand.data?.reply_to),to:claim.recipient,subject,text:body,html:emailHtml(body,sender,brand.data?.accent_color??'#262626',!!logo),
      attachments:logo?[{filename:logo.startsWith('data:image/png')?'logo.png':'logo.jpg',content:logo.split(',')[1],encoding:'base64',cid:'jerin-brand-logo',contentDisposition:'inline'}]:[]});
     if(!result.accepted?.length)throw Error('SMTP rejected');
    }finally{transport.close();}

@@ -262,7 +262,7 @@ export default function ProjectDetail() {
           />
         </TabsContent>
         <TabsContent value="milestones" className="mt-6">
-          <MilestonesTab projectId={project.id} />
+          <MilestonesTab projectId={project.id} workspaceId={project.workspace_id} canManage={perms.canManage} />
         </TabsContent>
         <TabsContent value="deliverables" className="mt-6">
           <DeliverablesTab projectId={project.id} />

@@ -17,7 +17,9 @@ import type { ClientRecord } from "@/hooks/useClients";
 import type { ProjectRow } from "@/hooks/useProjects";
 import { defaultTemplates, emailKinds, emailLabels, personalise, validLogo, type EmailKind, type EmailTemplate } from "../../../supabase/functions/_shared/client-email";
 
-type Brand = { sender_name: string; accent_color: string; logo_data: string | null };
+import { normalizeReplyTo } from "../../../supabase/functions/_shared/mail-safety";
+
+type Brand = { sender_name: string; accent_color: string; logo_data: string | null; reply_to: string | null };
 function useEmailSettings() {
  const { currentWorkspace, role } = useWorkspace();
  const id = currentWorkspace?.id;
@@ -31,7 +33,7 @@ function useEmailSettings() {
    ]);
    if (brand.error) throw brand.error;
    if (templates.error) throw templates.error;
-   const fallback: Brand = {sender_name: (currentWorkspace?.name ?? "Your business").replace(/[\x00-\x1f\x7f]/g," ").slice(0,100),accent_color:"#262626",logo_data:null};
+   const fallback: Brand = {sender_name: (currentWorkspace?.name ?? "Your business").replace(/[\x00-\x1f\x7f]/g," ").slice(0,100),accent_color:"#262626",logo_data:null,reply_to:null};
    const values = {...defaultTemplates};
    for (const item of templates.data ?? []) if (emailKinds.includes(item.kind as EmailKind)) values[item.kind as EmailKind] = {subject:item.subject,body:item.body};
    return {brand:brand.data ?? fallback,templates:values};
@@ -70,8 +72,9 @@ function SettingsForm({initial}:{initial:{brand:Brand;templates:Record<EmailKind
  };
  const saveBrand=async()=>{
   if(!currentWorkspace||!brand.sender_name.trim()||busy)return;
+  if(brand.reply_to?.trim()&&!normalizeReplyTo(brand.reply_to)){toast.error("Enter a valid reply-to email address.");return;}
   setBusy(true);
-  try {const {error}=await supabase.from("client_email_brand").upsert({workspace_id:currentWorkspace.id,...brand,sender_name:brand.sender_name.trim()});if(error)throw error;
+  try {const {error}=await supabase.from("client_email_brand").upsert({workspace_id:currentWorkspace.id,...brand,sender_name:brand.sender_name.trim(),reply_to:normalizeReplyTo(brand.reply_to)??null});if(error)throw error;
    await qc.invalidateQueries({queryKey:["client-email-settings",currentWorkspace.id]});toast.success("Branding saved");
   }catch{toast.error("Could not save branding.");}finally{setBusy(false);}
  };
@@ -90,8 +93,9 @@ function SettingsForm({initial}:{initial:{brand:Brand;templates:Record<EmailKind
    <OrdoField label="Business name" htmlFor="email-business"><Input id="email-business" maxLength={100} value={brand.sender_name} onChange={e=>setBrand(p=>({...p,sender_name:e.target.value}))}/></OrdoField>
    <OrdoField label="Brand color" htmlFor="email-accent"><div className="flex items-center gap-3"><input id="email-accent" type="color" className="h-10 w-14 rounded border border-border bg-card p-1" value={brand.accent_color} onChange={e=>setBrand(p=>({...p,accent_color:e.target.value}))}/><span className="text-sm text-muted-foreground">{brand.accent_color.toUpperCase()}</span></div></OrdoField>
    <OrdoField label="Logo" htmlFor="email-logo"><div className="flex items-center gap-3 rounded-lg border border-dashed border-border p-3">{validLogo(brand.logo_data) ? <img src={brand.logo_data!} alt="Business logo" className="h-14 w-20 object-contain"/> : <ImagePlus className="h-8 w-8 text-muted-foreground"/>}<div className="min-w-0 flex-1"><input id="email-logo" type="file" accept="image/png,image/jpeg" disabled={busy||fileBusy} className="w-full text-xs" onChange={e=>void upload(e.target.files?.[0])}/><p className="mt-1 text-xs text-muted-foreground">PNG or JPEG, up to 200 KB.</p></div>{brand.logo_data&&<Button variant="ghost" size="sm" onClick={()=>setBrand(p=>({...p,logo_data:null}))}>Remove</Button>}</div></OrdoField>
-   <p className="text-xs text-muted-foreground">Emails use Jerin’s configured sending address with your business name. Custom verified sending addresses are not available yet.</p>
-   <Button disabled={busy||fileBusy||!brand.sender_name.trim()} onClick={saveBrand}>Save branding</Button>
+   <OrdoField label="Reply-to email (optional)" htmlFor="email-reply-to" hint="Use an inbox your business monitors for client replies."><Input id="email-reply-to" type="email" maxLength={254} value={brand.reply_to??""} onChange={e=>setBrand(p=>({...p,reply_to:e.target.value}))}/></OrdoField>
+   <p className="text-xs text-muted-foreground">Emails use Jerin’s verified sending address and your business name. Set a reply-to address to direct replies to your business inbox.</p>
+   <Button disabled={busy||fileBusy||!brand.sender_name.trim()||!!(brand.reply_to?.trim()&&!normalizeReplyTo(brand.reply_to))} onClick={saveBrand}>Save branding</Button>
   </TabsContent>
   <TabsContent value="templates" className="space-y-4">
    <h3 className="text-sm font-semibold">Email templates</h3>
@@ -152,7 +156,7 @@ export function ClientEmailPanel({client,projects,initialProjectId}:{client:Clie
   {!client.email&&<p className="text-xs text-muted-foreground">Save the client's email address to send messages.</p>}
   {composer&&<div className="space-y-3 rounded-lg border border-border p-3">
    {settings.isLoading ? <p className="text-sm text-muted-foreground">Loading templates…</p> : settings.isError||!branded||!message ? <Button variant="outline" onClick={()=>settings.refetch()}>Retry loading templates</Button> : <>
-    <p className="break-all text-xs text-muted-foreground">To: {client.email??"No email address"}</p>
+    <p className="break-all text-xs text-muted-foreground">To: {client.email??"No email address"}{branded.reply_to&&<> · Replies to: {branded.reply_to}</>}</p>
     <OrdoField label="Template" htmlFor="compose-kind"><OrdoSelect id="compose-kind" value={kind} disabled={!!attempt||aiPending} onValueChange={value=>{setKind(value as EmailKind);setDraft(null);setAiSuggestion(null);setAiError("");}} options={emailKinds.map(k=>({value:k,label:emailLabels[k]}))}/></OrdoField>
     <OrdoField label="Related project" htmlFor="compose-project"><OrdoSelect id="compose-project" value={selectedProject?.id??"none"} disabled={!!attempt||aiPending} onValueChange={value=>{setProjectId(value==="none"?"":value);setDraft(null);setAiSuggestion(null);setAiError("");}} options={[{value:"none",label:"None"},...projects.map(p=>({value:p.id,label:p.name}))]}/></OrdoField>
     <div className="space-y-2 rounded-small border border-border bg-muted/30 p-3">

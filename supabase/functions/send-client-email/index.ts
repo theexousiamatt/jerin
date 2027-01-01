@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.105.1';
 import nodemailer from 'npm:nodemailer@10.0.16';
-import { isAllowedMailRecipient } from '../_shared/mail-safety.ts';
+import { isAllowedMailRecipient, normalizeReplyTo } from '../_shared/mail-safety.ts';
 import { emailHtml, emailKinds, validLogo } from '../_shared/client-email.ts';
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Content-Type': 'application/json' };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
@@ -45,7 +45,7 @@ Deno.serve(async req => {
   const transport=nodemailer.createTransport({host:Deno.env.get('SMTP_HOST')??'smtp.hostinger.com',port:465,secure:true,auth:{user,pass:password},connectionTimeout:15000,greetingTimeout:15000,socketTimeout:25000,disableFileAccess:true,disableUrlAccess:true});
   try {
    attempted=true;
-   const result=await transport.sendMail({from:{name:sender,address:fromAddress},to:claim.recipient,subject:body.subject.trim(),text:body.message,
+   const result=await transport.sendMail({from:{name:sender,address:fromAddress},replyTo:normalizeReplyTo(brand?.reply_to),to:claim.recipient,subject:body.subject.trim(),text:body.message,
     html:emailHtml(body.message,sender,brand?.accent_color??'#262626',!!logo),
     attachments:logo?[{filename:logo.startsWith('data:image/png')?'logo.png':'logo.jpg',content:logo.split(',')[1],encoding:'base64',cid:'jerin-brand-logo',contentDisposition:'inline'}]:[]});
    if (!result.accepted?.length) throw Error('SMTP rejected');

@@ -107,7 +107,7 @@
    application keeps its defaults. All colors use HSL.
    ============================================================ */
 :is(.client-os, .jerin-portal-surface) {
-  --background: 84.0000 20.0000% 95.0980%;
+  --background: 0 0% 100%; /* App canvas is pure white; Paper remains a supporting brand token. */
   --foreground: 157.8947 32.2034% 11.5686%;
 
   --card: 0 0% 100%;                  /* #FFFFFF panels */
@@ -238,8 +238,8 @@
 }
 
 .jerin-portal-surface:not(.jerin-navigation-sheet) {
-  --background: 84.0000 20.0000% 95.0980%;
-  --popover: 84.0000 20.0000% 95.0980%;
+  --background: 0 0% 100%; /* App canvas is pure white; Paper remains a supporting brand token. */
+  --popover: 0 0% 100%;
   background-color: hsl(var(--popover));
   color: hsl(var(--popover-foreground));
 }

@@ -130,7 +130,7 @@
  .jenri .jenri-auth-form .jenri-primary-button { margin-top: 18px; }
  .jenri .jenri-social-section { margin-top: 36px; }
  .jenri .jenri-auth-switch { margin-top: 36px; }
- .jenri .jenri-onboard { background: var(--jerin-paper); display: flex; justify-content: center; align-items: center; padding: 24px; }
+ .jenri .jenri-onboard { background: #fff; display: flex; justify-content: center; align-items: center; padding: 24px; }
  .jenri .jenri-onboard-head { display: none; }
  .jenri .jenri-onboard-frame { display: flex; align-items: center; gap: 36px; width: 100%; max-width: 1120px; }
  .jenri .jenri-sidebar { display: block; width: 300px; flex: 0 0 300px; }

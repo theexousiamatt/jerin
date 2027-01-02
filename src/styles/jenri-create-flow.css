@@ -13,7 +13,7 @@
 .jcf-fab:focus-visible { outline: 3px solid var(--jerin-focus); outline-offset: 3px; }
 @media (min-width:1024px) { .jcf-fab { display:none; } }
 .jcf-overlay {
-  --jcf-ink: var(--jerin-forest); --jcf-muted: var(--jerin-muted); --jcf-surface: var(--jerin-paper);
+  --jcf-ink: var(--jerin-forest); --jcf-muted: var(--jerin-muted); --jcf-surface: #fff;
   --jcf-cream: #e6eee7; --jcf-border: #dde6db;
   color: var(--jcf-ink); font-family: "Circular Std", "Circular", "Avenir Next", "Inter", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -75,7 +75,7 @@
 .jcf-dot { width:9px; height:9px; border-radius:50%; display:block; background:var(--jerin-muted); }
 .jcf-dot.medium { background:var(--jerin-forest); }
 .jcf-dot.high { background:#be5f31; }
-.jcf-form-footer { position:sticky; bottom:0; display:flex; align-items:flex-end; margin-top:auto; padding-top:10px; padding-bottom:max(4px,env(safe-area-inset-bottom)); background:linear-gradient(to bottom,rgba(243,245,240,0),var(--jcf-surface) 12px); }
+.jcf-form-footer { position:sticky; bottom:0; display:flex; align-items:flex-end; margin-top:auto; padding-top:10px; padding-bottom:max(4px,env(safe-area-inset-bottom)); background:linear-gradient(to bottom,rgba(255,255,255,0),var(--jcf-surface) 12px); }
 .jcf-submit { background:var(--jcf-ink); color:white; min-height:60px; border:none; border-radius:34px; width:100%; padding:14px 26px; display:flex; align-items:center; justify-content:center; gap:12px; font-weight:700 !important; font-size:16px !important; }
 .jcf-submit svg:last-child { margin-left:auto; }
 .jcf-submit:not(:disabled):hover { background:#173e30; }

@@ -137,7 +137,7 @@
 .jerin-task-mobile-back { margin: 20px 22px 0; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #e6eee7; }
 @media (min-width: 768px) { .jerin-task-mobile-back { display: none; } }
 @media (max-width: 767px) {
-  .jerin-project-detail { background: var(--jerin-paper); }
+  .jerin-project-detail { background: #fff; }
   .jerin-project-detail[data-tab="overview"] { background: #fff; }
   .jerin-project-detail:not([data-tab="overview"]) .jerin-project-mobile-header { margin-bottom: 32px; }
   .jerin-project-mobile-header > button { box-shadow: none; }

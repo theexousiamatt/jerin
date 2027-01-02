@@ -169,3 +169,17 @@
 .jenri-projects-filter[aria-pressed="true"] { background:var(--jerin-overlay); color:var(--jerin-text); }
 .jenri .jenri-sidebar .jenri-logo { filter:none; }
 .jenri .jenri-onboard-progress span.is-done { background:var(--jerin-text-secondary); }
+/* Consistent controls across the other application screens, not just Overview. */
+.client-os [aria-label="Account menu"],.client-os [aria-label="Notifications"],.client-os [aria-label^="Notifications,"],.client-os [aria-label="Open navigation"] { border:1px solid var(--jerin-border); border-radius:10px; box-shadow:none; transform:none; }
+.client-os :has(> input[aria-label="Search workspace"]) { border:1px solid var(--jerin-border); border-radius:10px; background:var(--jerin-surface); padding:8px 12px; box-shadow:none; }
+.client-os :has(> input[aria-label="Search workspace"]):focus-within { outline:2px solid var(--jerin-focus-neutral); outline-offset:2px; }
+.jenri-projects-mobile { background:var(--jerin-canvas); }
+.jenri-projects-mobile .jenri-projects-icon-button,.jenri-projects-mobile .jenri-projects-notification button { border-radius:10px; background:var(--jerin-surface); border:1px solid var(--jerin-border); }
+.jenri-projects-mobile .jenri-projects-menu-trigger img,.jenri-project-options img,.jhm-options img,.jerin-project-mobile-header button img,.jerin-task-mobile-back img,.jerin-task-properties img,.jenri .jenri-back img { filter:grayscale(1) brightness(0) invert(.86); }
+.jenri-projects-mobile .jenri-projects-add-button { background:var(--jerin-action); border-radius:10px; }
+.jenri-projects-mobile .jenri-projects-add-button:hover { background:hsl(var(--primary-hover)); }
+.jenri-projects-mobile .jenri-projects-add-button img { filter:brightness(0); }
+.jenri-projects-mobile .jenri-projects-filter { border-radius:10px; font-weight:500 !important; color:var(--jerin-text-secondary); }
+.jenri-projects-mobile .jenri-projects-filter.is-selected { background:var(--jerin-action); color:var(--jerin-action-ink); }
+.jenri-projects-mobile .jenri-projects-state button { background:var(--jerin-action); color:var(--jerin-action-ink); border-radius:10px; }
+.jenri-projects-mobile .jenri-projects-filters { width:calc(100% - 36px); }

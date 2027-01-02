@@ -112,3 +112,5 @@
 @media(min-width:900px) {
   .jerin-auth-content { padding-inline:18px 30px; }
 }
+.jenri .jerin-auth-shell .jenri-social-actions { display:flex; flex-direction:column; }
+.jenri .jerin-auth-shell .jenri-social-button { width:100%; display:flex; align-items:center; justify-content:center; gap:12px; }

@@ -4,6 +4,8 @@ import type { LucideIcon } from "lucide-react";
 /** The nine editable Figma icon masters on the Jerin brand presentation (28:534). */
 export type JerinNavIconName = "overview" | "clients" | "projects" | "my-tasks" | "ask-jerin" | "team" | "inbox" | "activity" | "settings";
 
+export const JERIN_SIDEBAR_ICON_SIZE = 30;
+
 const iconsByRoute: Readonly<Record<string, JerinNavIconName>> = {
   "/": "overview",
   "/clients": "clients",

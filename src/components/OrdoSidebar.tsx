@@ -1,4 +1,4 @@
-import { JerinRouteIcon } from "@/components/brand/JerinNavIcon";
+import { JerinRouteIcon, JERIN_SIDEBAR_ICON_SIZE } from "@/components/brand/JerinNavIcon";
 import { NavLink, useLocation } from "react-router-dom";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -54,7 +54,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
             aria-label={collapsed ? item.title : undefined}
             className={linkClass(active)}
           >
-            <JerinRouteIcon route={item.url} fallback={item.icon} size={36} className={cn(!collapsed && "mr-2.5")} />
+            <JerinRouteIcon route={item.url} fallback={item.icon} size={JERIN_SIDEBAR_ICON_SIZE} className={cn(!collapsed && "mr-2.5")} />
             {!collapsed && <span className="whitespace-nowrap">{item.title}</span>}
           </NavLink>
         </SidebarTooltip>
@@ -99,7 +99,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
               aria-label={collapsed ? settingsItem.title : undefined}
               className={linkClass(isActive(settingsItem.url, settingsItem.end))}
             >
-              <JerinRouteIcon route={settingsItem.url} fallback={settingsItem.icon} size={36} className={cn(!collapsed && "mr-2.5")} />
+              <JerinRouteIcon route={settingsItem.url} fallback={settingsItem.icon} size={JERIN_SIDEBAR_ICON_SIZE} className={cn(!collapsed && "mr-2.5")} />
               {!collapsed && <span className="whitespace-nowrap">{settingsItem.title}</span>}
             </NavLink>
           </SidebarTooltip>

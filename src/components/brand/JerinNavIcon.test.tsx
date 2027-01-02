@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Circle } from "lucide-react";
-import { JerinNavIcon, JerinRouteIcon, type JerinNavIconName } from "./JerinNavIcon";
+import { JerinNavIcon, JerinRouteIcon, JERIN_SIDEBAR_ICON_SIZE, type JerinNavIconName } from "./JerinNavIcon";
 import { navForRole } from "@/components/navigation";
 
 const routes = {
@@ -13,12 +13,12 @@ const routes = {
 describe("Jerin Figma navigation artwork", () => {
   it("renders every approved route as its matching decorative vector at the desktop slot size", () => {
     for (const [route, name] of Object.entries(routes)) {
-      const html = renderToStaticMarkup(<JerinRouteIcon route={route} fallback={Circle} />);
+      const html = renderToStaticMarkup(<JerinRouteIcon route={route} fallback={Circle} size={JERIN_SIDEBAR_ICON_SIZE} />);
       expect(html).toContain(`data-brand-icon="${name}"`);
       expect(html).toContain(`/jenri/brand-navigation/${name}.svg`);
       expect(html).toContain('aria-hidden="true"');
-      expect(html).toContain("width:23px");
-      expect(html).toContain("height:23px");
+      expect(html).toContain("width:30px");
+      expect(html).toContain("height:30px");
     }
   });
   it("includes the exact two-tone source files and keeps the mobile slot at 20px", () => {

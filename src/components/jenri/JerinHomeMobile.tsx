@@ -13,7 +13,7 @@ import { MemberAvatars } from "@/components/projects/MemberAvatars";
 import { useAuth } from "@/hooks/useAuth";
 import { useProjects } from "@/hooks/useProjects";
 import { useProjectPermissions } from "@/hooks/useProjectPermissions";
-import { projectCover, projectCoverUrl } from "@/lib/projectCovers";
+import { projectThumbnailUrl } from "@/lib/projectCovers";
 import { buildStudioOverview } from "@/lib/studioDashboard";
 import "@/styles/jenri-home.css";
 
@@ -22,12 +22,9 @@ export function ChangesRequested({ overview }: { overview: Overview | null }) {
   const revisions = overview?.changesRequested.length;
   return <Dialog>
     <DialogTrigger asChild>
-      <button type="button" className="flex w-full min-w-0 items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5">
-        <span className="min-w-0">
-          <strong className="block text-sm font-medium">Changes requested</strong>
-          <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{revisions === undefined ? "Client feedback unavailable" : revisions ? `${revisions} ${revisions === 1 ? "deliverable needs" : "deliverables need"} revisions.` : "No deliverables need revisions."}</span>
-        </span>
-        <span className="shrink-0 text-xs font-medium text-muted-foreground">{revisions ?? "—"} <span aria-hidden="true">›</span></span>
+      <button type="button" className="flex w-full min-w-0 items-center justify-between gap-3 py-3 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+        <span className="text-sm font-semibold text-muted-foreground">Changes requested</span>
+        <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">{revisions ?? "—"} <span aria-hidden="true">›</span></span>
       </button>
     </DialogTrigger>
     <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
@@ -57,7 +54,6 @@ export function ProjectCarousel({ overview }: { overview: Overview }) {
     <div className="jhm-project-empty">
       <FolderKanban size={27} strokeWidth={1.5} aria-hidden="true" />
       <h3>No active projects yet</h3>
-      <p>Start a project to see its progress here.</p>
       <Button size="sm" className="rounded-lg" type="button" onClick={() => window.dispatchEvent(new Event("jerin:open-create"))}>Create a project</Button>
     </div>
   );
@@ -68,12 +64,12 @@ export function ProjectCarousel({ overview }: { overview: Overview }) {
       const membership = memberProjects.find((item) => item.id === project.id);
       const members = membership?.members ?? [];
       const canManage = workspacePermissions.canManage || (!!user && membership?.owner_id === user.id);
-      const cover = projectCoverUrl(projectCover(project.id, project.cover_image_key));
+      const cover = projectThumbnailUrl(project.id, project.cover_image_key);
       const approvalCount = overview.pendingApprovals.filter((item) => item.project_id === project.id).length;
       return <article className="jhm-project-card" key={project.id}>
         <div className="jhm-card-top">
           <button type="button" className="jhm-card-title-action" onClick={() => navigate("/projects/" + project.id)}>
-            <img src={cover} className="jhm-cover" alt="" loading="lazy" />
+            <img src={cover} className="jhm-cover" width={48} height={43} alt="" loading="lazy" />
             <span className="jhm-card-heading">
               <strong>{project.name}</strong>
               <small>{approvalCount > 0 ? approvalCount + " pending approval" + (approvalCount === 1 ? "" : "s") : "No pending approvals"}</small>
@@ -99,7 +95,7 @@ export function ProjectCarousel({ overview }: { overview: Overview }) {
         </div>
         <div className="jhm-members">
           {members.length ? <MemberAvatars members={members} max={3} /> :
-            <span className="jhm-members-empty">Your project team</span>}
+            <span className="jhm-members-empty">No members listed</span>}
         </div>
         <div className="jhm-progress">
           <div className="jhm-progress-head"><span>Progress</span><strong>{progress.percent}%</strong></div>
@@ -109,7 +105,10 @@ export function ProjectCarousel({ overview }: { overview: Overview }) {
           </div>
         </div>
         <div className="jhm-card-end">
-          <span className="jhm-due">{project.due_date ? "•  Due " + format(parseISO(project.due_date), "MMM d") : "No due date"}</span>
+          <span className={project.health === "blocked" ? "text-red-700" : project.health === "at_risk" ? "text-amber-800" : "text-emerald-800"}>
+            {project.health === "blocked" ? "Blocked" : project.health === "at_risk" ? "At risk" : "On track"}
+          </span>
+          <span className="jhm-due">{project.due_date ? "Due " + format(parseISO(project.due_date), "MMM d") : "No due date"}</span>
         </div>
       </article>;
     })}

@@ -1,14 +1,8 @@
-import { format } from "date-fns";
-import { useMemo } from "react";
+import { format, parseISO } from "date-fns";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Activity, ArrowRight, CheckCircle2, CheckSquare2,
-  Clock3, FolderKanban, RefreshCw, AlertCircle, Inbox,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity, ArrowUpRight, CheckCircle2, ChevronRight, FolderKanban, Plus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states/ErrorState";
 import { useStudioDashboard } from "@/hooks/useStudioDashboard";
@@ -18,48 +12,80 @@ import { useWorkTasks } from "@/hooks/useWorkTasks";
 import { filterWorkTasks } from "@/lib/myTasks";
 import { activityDescription, buildStudioOverview } from "@/lib/studioDashboard";
 import type { StudioDeadline } from "@/lib/studioDashboard";
-import { dateShort, timeAgo } from "@/lib/format";
+import { projectThumbnailUrl } from "@/lib/projectCovers";
+import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ClientRelationshipOverview } from "@/components/clients/ClientRelationshipOverview";
 import { ChangesRequested, JerinHomeHeader, ProjectCarousel } from "@/components/jenri/JerinHomeMobile";
-import { DashboardPanel, DashboardLink, DashboardEmpty, dashboardSurface } from "@/components/dashboard/DashboardPanel";
+import { DashboardPanel, DashboardLink, DashboardEmpty } from "@/components/dashboard/DashboardPanel";
 
-function StatCard({ label, value, icon: Icon, hint, href, urgent = false }: {
-  label: string; value: number | null; icon: LucideIcon; hint: string; href: string; urgent?: boolean;
-}) {
-  const className = "group block min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-  const card = <Card className={cn(dashboardSurface, "flex h-full min-w-0 flex-col gap-2.5 p-3.5 transition-colors group-hover:border-primary/40 sm:p-4")}>
-    <div className="flex min-w-0 items-start gap-2">
-      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0 text-muted-foreground", urgent && (value ?? 0) > 0 && "text-destructive")} strokeWidth={1.7} aria-hidden="true" />
-      <span className="min-w-0 text-xs font-medium leading-5 text-muted-foreground sm:text-sm">{label}</span>
+const totalsGrid = "grid grid-cols-2 gap-x-4 gap-y-1 border-b border-border pb-4 sm:grid-cols-4";
+const workGrid = "grid items-start gap-7 md:grid-cols-2 xl:gap-12";
+
+function DashboardLoading() {
+  return <div role="status" aria-label="Loading dashboard" className="contents">
+    <div className={totalsGrid} aria-label="Loading workspace totals">
+      {Array.from({ length: 4 }, (_, index) => <div key={index} className="py-2">
+        <Skeleton className="my-1 h-3 w-28 max-w-full" />
+        <Skeleton className="mt-2 h-9 w-10" />
+      </div>)}
     </div>
-    <p className="break-words text-[30px] font-semibold leading-none tracking-tight tabular-nums sm:text-[32px]">{value ?? "—"}</p>
-    <p className="mt-auto text-xs leading-relaxed text-muted-foreground">{hint}</p>
-  </Card>;
-  return href.startsWith("#") ? <a href={href} className={className}>{card}</a> : <Link to={href} className={className}>{card}</Link>;
+    <div className={workGrid}>
+      {[0, 1].map(column => <div key={column}>
+        <div className="flex h-11 items-center border-b border-border pb-2"><Skeleton className="h-5 w-44" /></div>
+        {Array.from({ length: 6 }, (_, index) => <div key={index} className="flex h-16 items-center gap-3 border-b border-border">
+          {column === 1 && <Skeleton className="h-11 w-11 rounded-lg"/>}
+          <div className="flex-1"><Skeleton className="h-4 w-2/3"/><Skeleton className="mt-2 h-3 w-1/3"/></div>
+          <Skeleton className="h-3 w-12"/>
+        </div>)}
+      </div>)}
+    </div>
+  </div>;
 }
 
-function DashboardRow({ title, detail, right, to, indicator }: {
-  title: string; detail: string; right?: string; to: string; indicator?: "urgent";
+function Total({ label, value, href, urgent = false }: {
+  label: string; value: number | null; href: string; urgent?: boolean;
 }) {
-  return <Link to={to} className="group flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5">
+  const className = "group min-w-0 rounded-lg py-2 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const content = <>
+    <span className={cn("flex items-center gap-1 text-xs font-medium leading-5 text-muted-foreground sm:text-sm", urgent && !!value && "text-red-700")}>
+      {label}<ArrowUpRight className="h-3.5 w-3.5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true"/>
+    </span>
+    <span className="block break-words pt-1 text-3xl font-semibold tracking-tight tabular-nums">{value ?? "—"}</span>
+  </>;
+  return href.startsWith("#") ? <a href={href} className={className}>{content}</a> : <Link to={href} className={className}>{content}</Link>;
+}
+
+function DashboardRow({ title, detail, right, to, indicator, date }: {
+  title: string; detail: string; right?: string; to: string; indicator?: "urgent"; date?: string;
+}) {
+  return <Link to={to} className="group flex min-w-0 items-center gap-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+    {date && <time dateTime={date} className={cn("flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-muted text-xs font-medium", right === "Today" && "bg-secondary text-primary")}>
+      <span className="text-[10px] uppercase tracking-wide">{format(parseISO(date), "MMM")}</span>
+      <span className="text-lg font-semibold leading-5">{format(parseISO(date), "d")}</span>
+    </time>}
     <div className="min-w-0 flex-1">
       <p className="break-words text-sm font-medium leading-5 group-hover:text-primary">{title}</p>
       <p className="mt-0.5 break-words text-xs leading-relaxed text-muted-foreground">{detail}</p>
     </div>
-    {right && <span className={cn("max-w-[36%] shrink-0 text-right text-xs leading-4 tabular-nums text-muted-foreground", indicator === "urgent" && "font-medium text-destructive")}>{right}</span>}
-    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-primary" strokeWidth={1.7} aria-hidden="true"/>
+    {right && <span className={cn("max-w-[36%] shrink-0 text-right text-xs leading-4 tabular-nums text-muted-foreground", indicator === "urgent" && "font-medium text-red-700")}>{right}</span>}
+    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" strokeWidth={1.7} aria-hidden="true"/>
   </Link>;
 }
 
 function DeadlineList({ items }: {items: StudioDeadline[]}) {
-  if (!items.length) return <DashboardEmpty icon={CheckCircle2} title="No deadlines in the next 14 days" detail="Upcoming project, task and milestone dates will appear here." />;
+  const [expanded, setExpanded] = useState(false);
+  if (!items.length) return <DashboardEmpty icon={CheckCircle2} title="No upcoming deadlines" />;
   return <div className="divide-y divide-border">
-    {items.slice(0, 7).map(item => <DashboardRow key={item.kind + item.id} title={item.title}
-      detail={item.project_name + " · " + (item.kind === "task" ? "Task" : item.kind === "project" ? "Project" : "Milestone")}
-      right={item.days_until === 0 ? "Today" : item.days_until === 1 ? "Tomorrow" : dateShort(item.due_date)}
+    {(expanded ? items : items.slice(0, 7)).map(item => <DashboardRow key={item.kind + item.id} title={item.title}
+      date={item.due_date} detail={item.kind === "project" ? "Project" : item.project_name + " · " + (item.kind === "task" ? "Task" : "Milestone")}
+      right={item.days_until === 0 ? "Today" : item.days_until === 1 ? "Tomorrow" : format(parseISO(item.due_date), "EEE")}
       to={item.kind === "task" ? "/projects/" + item.project_id + "?task=" + item.id
         : "/projects/" + item.project_id + (item.kind === "milestone" ? "?tab=milestones" : "")}/>)}
+    {items.length > 7 && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+      className="min-h-11 text-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+      {expanded ? "Show fewer deadlines" : `View all ${items.length} deadlines`}
+    </button>}
   </div>;
 }
 
@@ -67,9 +93,9 @@ function Subsection({ id, title, count, children, urgent }: {
   id?: string; title: string; count: number; children: React.ReactNode; urgent?: boolean;
 }) {
   return <div id={id} className="scroll-mt-6">
-    <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
-      <h3 className="text-sm font-medium">{title}</h3>
-      <span className={cn("text-xs font-medium tabular-nums text-muted-foreground", urgent && count > 0 && "text-destructive")}>{count}</span>
+    <div className={cn("flex items-center justify-between gap-3 pt-3", count ? "pb-1" : "pb-3")}>
+      <h3 className={cn("text-sm font-semibold text-muted-foreground", urgent && count > 0 && "text-red-700")}>{title}</h3>
+      <span className={cn("text-xs font-medium tabular-nums text-muted-foreground", urgent && count > 0 && "text-red-700")}>{count}</span>
     </div>
     {children}
   </div>;
@@ -78,7 +104,7 @@ function Subsection({ id, title, count, children, urgent }: {
 export default function Dashboard() {
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
-  const { data: taskData } = useWorkTasks();
+  const { data: taskData, refetch: refreshTasks, isFetching: fetchingTasks } = useWorkTasks();
   const { data, isLoading, isError, refetch, isFetching } = useStudioDashboard();
   const today = format(new Date(), "yyyy-MM-dd");
   const now = useMemo(() => new Date(today + "T00:00:00"), [today]);
@@ -86,82 +112,94 @@ export default function Dashboard() {
   const assignedCount = taskData ? filterWorkTasks(taskData.tasks, taskData.assignees, user?.id, "open", true, now).length : null;
   const overduePath = `/tasks?view=overdue&assignee=all&from=${today}`;
 
-  return <div className="jerin-dashboard mx-auto flex w-full max-w-[1440px] min-w-0 flex-col gap-5 pb-6">
+  const refreshing = isFetching || fetchingTasks;
+
+  return <div className="jerin-dashboard mx-auto flex w-full max-w-[1440px] min-w-0 flex-col gap-5 pb-6 sm:gap-6">
     <JerinHomeHeader />
-    <header className="flex flex-wrap items-end justify-between gap-4">
+    <header className="flex flex-wrap items-center justify-between gap-2">
       <div className="min-w-0">
         <p className="mb-1 break-words text-xs font-medium text-muted-foreground md:hidden">{currentWorkspace?.name ?? "Workspace"}</p>
-        <h1 className="text-[26px] font-semibold leading-8 tracking-tight">Overview</h1>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Your clients, projects and next steps in one place.</p>
+        <h1 className="text-2xl font-semibold leading-9 tracking-tight sm:text-3xl">Overview</h1>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="outline" size="sm" className="h-9 rounded-lg bg-card shadow-none"><Link to="/inbox"><Inbox className="mr-2 h-4 w-4" strokeWidth={1.7}/>Inbox</Link></Button>
-        <Button asChild size="sm" className="h-9 rounded-lg shadow-none"><Link to="/tasks"><CheckSquare2 className="mr-2 h-4 w-4" strokeWidth={1.7}/>My tasks</Link></Button>
-        <Button variant="outline" size="icon" className="h-9 w-9 rounded-lg bg-card shadow-none" aria-label="Refresh dashboard" onClick={() => void refetch()} disabled={isFetching}><RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} strokeWidth={1.7} aria-hidden="true"/></Button>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button variant="outline" size="icon" className="h-11 w-11 rounded-full bg-card shadow-none"
+          aria-label="Refresh dashboard" onClick={() => void Promise.all([refetch(), refreshTasks()])} disabled={refreshing}>
+          <RefreshCw className={cn("h-4 w-4", refreshing && "motion-safe:animate-spin")} strokeWidth={1.7} aria-hidden="true"/>
+        </Button>
+        <Button className="h-11 rounded-full px-3 lg:hidden" aria-label="Create new" aria-haspopup="dialog"
+          onClick={() => window.dispatchEvent(new Event("jerin:open-create"))}>
+          <Plus aria-hidden="true"/>Create
+        </Button>
       </div>
     </header>
-    {isLoading ? <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4" aria-label="Loading workspace totals">
-        {Array.from({length:4},(_,i)=><Skeleton key={i} className="h-[112px] rounded-xl"/>)}
+    {isLoading ? <DashboardLoading/> : isError || !overview ? <ErrorState onRetry={() => void refetch()}/> : <>
+      <div className={totalsGrid} aria-label="Workspace totals">
+        <Total label="Active projects" value={overview.activeProjects.length} href="/projects?view=active"/>
+        <Total label="My open tasks" value={assignedCount} href="/tasks?view=open&assignee=me"/>
+        <Total label="Overdue tasks" value={overview.overdueTasks.length} href={overduePath} urgent/>
+        <Total label="Awaiting approval" value={overview.pendingApprovals.length} href="#pending-approvals"/>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2"><Skeleton className="h-52 rounded-xl"/><Skeleton className="h-52 rounded-xl"/></div>
-    </> : isError || !overview ? <ErrorState onRetry={() => void refetch()}/> : <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4" aria-label="Workspace totals">
-        <StatCard label="Active projects" value={overview.activeProjects.length} icon={FolderKanban} hint="Currently in progress" href="/projects?view=active"/>
-        <StatCard label="Assigned tasks" value={assignedCount} icon={CheckSquare2} hint="Open tasks assigned to you" href="/tasks?view=open&assignee=me"/>
-        <StatCard label="Overdue tasks" value={overview.overdueTasks.length} icon={AlertCircle} hint="Past their due dates" href={overduePath} urgent/>
-        <StatCard label="Pending approvals" value={overview.pendingApprovals.length} icon={Clock3} hint="Submitted for client review" href="#pending-approvals"/>
-      </div>
-      <div className="grid items-stretch gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <DashboardPanel id="attention" title="Needs attention" subtitle="Outstanding tasks and client decisions">
+      <div className={workGrid}>
+        <DashboardPanel id="attention" title="Needs attention">
           <div className="divide-y divide-border">
             <Subsection title="Overdue tasks" count={overview.overdueTasks.length} urgent>
               {overview.overdueTasks.length ? <div className="divide-y divide-border/70">
-                {overview.overdueTasks.slice(0,5).map(task=><DashboardRow key={task.id} title={task.title} detail={task.project_name} right={dateShort(task.due_date)} to={"/projects/"+task.project_id+"?task="+task.id} indicator="urgent"/>)}
-                {overview.overdueTasks.length>5 && <div className="px-4 py-2 sm:px-5"><DashboardLink to={overduePath}>View all overdue tasks</DashboardLink></div>}
-              </div> : <p className="px-4 pb-3 text-xs leading-relaxed text-muted-foreground sm:px-5">No overdue tasks. You're all caught up.</p>}
+                {overview.overdueTasks.slice(0,5).map(task=><DashboardRow key={task.id} title={task.title} detail={task.project_name} right={format(parseISO(task.due_date), task.due_date.startsWith(today.slice(0, 4)) ? "MMM d" : "MMM d, yyyy")} to={"/projects/"+task.project_id+"?task="+task.id} indicator="urgent"/>)}
+                {overview.overdueTasks.length>5 && <div className="py-2"><DashboardLink to={overduePath}>View all overdue tasks</DashboardLink></div>}
+              </div> : null}
             </Subsection>
             <Subsection id="pending-approvals" title="Awaiting client approval" count={overview.pendingApprovals.length}>
               {overview.pendingApprovals.length ? <div className="divide-y divide-border/70">
-                {overview.pendingApprovals.map(item=><DashboardRow key={item.id} title={item.title} detail={overview.projectName(item.project_id)} right="In review" to={"/projects/"+item.project_id+"?tab=deliverables"}/>)}
-              </div> : <p className="px-4 pb-3 text-xs leading-relaxed text-muted-foreground sm:px-5">Nothing is currently awaiting approval.</p>}
+                {overview.pendingApprovals.map(item=><DashboardRow key={item.id} title={item.title} detail={overview.projectName(item.project_id)} to={"/projects/"+item.project_id+"?tab=deliverables&deliverable="+item.id}/>)}
+              </div> : null}
             </Subsection>
             <ChangesRequested overview={overview}/>
           </div>
         </DashboardPanel>
-        <DashboardPanel id="deadlines" title="Upcoming deadlines" subtitle="Today through the next 14 days">
-          <DeadlineList items={overview.upcoming}/>
+        <DashboardPanel id="deadlines" title="Upcoming deadlines" action={<span className="text-xs font-medium text-muted-foreground">Next 14 days</span>}>
+          <DeadlineList key={currentWorkspace?.id} items={overview.upcoming}/>
         </DashboardPanel>
       </div>
-      <DashboardPanel id="active-projects" title="Active projects" subtitle="Progress is based on completed tasks, not board stages" action={<><span className="hidden lg:inline"><DashboardLink to="/projects">All projects</DashboardLink></span><span className="lg:hidden"><DashboardLink to="/projects?view=active">See all</DashboardLink></span></>}>
+      <DashboardPanel id="active-projects" title="Active projects" action={<><span className="hidden lg:inline"><DashboardLink to="/projects">All projects</DashboardLink></span><span className="lg:hidden"><DashboardLink to="/projects?view=active">See all</DashboardLink></span></>}>
         <div className="lg:hidden">
           <ProjectCarousel overview={overview}/>
         </div>
         <div className="hidden lg:block">
-          {overview.featuredProjects.length ? <div className="grid gap-3 p-4 xl:grid-cols-2 2xl:grid-cols-3 sm:p-5">
-            {overview.featuredProjects.slice(0,6).map(project=>{
-              const progress=overview.projectProgress(project.id);
-              return <Link key={project.id} to={"/projects/"+project.id} className="group block min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <Card className="flex h-full min-w-0 flex-col gap-3 rounded-lg p-4 shadow-none transition-colors group-hover:border-primary/40">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="min-w-0 flex-1 break-words text-sm font-semibold leading-5">{project.name}</h3>
-                    <span className={cn("rounded-md px-2 py-1 text-[11px] font-medium",project.health==="blocked"?"bg-red-50 text-red-800":project.health==="at_risk"?"bg-amber-50 text-amber-900":"bg-muted text-muted-foreground")}>{project.health==="blocked"?"Blocked":project.health==="at_risk"?"At risk":"On track"}</span>
-                  </div>
-                  <div className="mt-auto flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">{progress.total?progress.completed+"/"+progress.total+" tasks":"No tasks yet"}</span><span className="font-medium tabular-nums">{progress.percent}%</span></div>
-                  <Progress aria-label={project.name+" progress"} value={progress.percent} className="h-1.5"/>
-                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>{project.due_date?"Due "+dateShort(project.due_date):"No due date"}</span><ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/></div>
-                </Card>
+          {overview.featuredProjects.length ? <div className="divide-y divide-border">
+            {overview.featuredProjects.slice(0, 6).map(project => {
+              const progress = overview.projectProgress(project.id);
+              const blocked = project.health === "blocked";
+              const atRisk = project.health === "at_risk";
+              return <Link key={project.id} to={"/projects/" + project.id}
+                className="group grid grid-cols-[minmax(0,1fr)_7rem_minmax(10rem,1fr)_8rem_1rem] items-center gap-4 py-3 text-sm hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                <h3 className="flex min-w-0 items-center gap-3 font-medium">
+                  <img src={projectThumbnailUrl(project.id, project.cover_image_key)} alt="" loading="lazy"
+                    width={36} height={36} className="h-9 w-9 shrink-0 rounded-lg bg-muted object-cover"/>
+                  <span className="min-w-0 break-words">{project.name}</span>
+                </h3>
+                <span className={cn("flex items-center gap-2 text-xs font-medium", blocked ? "text-red-700" : atRisk ? "text-amber-800" : "text-emerald-800")}>
+                  <span className="h-2 w-2 rounded-full bg-current" />{blocked ? "Blocked" : atRisk ? "At risk" : "On track"}
+                </span>
+                <span className="flex items-center gap-3 text-xs tabular-nums text-muted-foreground">
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary" role="progressbar"
+                    aria-label={project.name + " progress"} aria-valuenow={progress.percent}>
+                    <span className="block h-full rounded-full bg-primary" style={{ width: progress.percent + "%" }} />
+                  </span>
+                  <span className="shrink-0">{progress.total ? progress.completed + "/" + progress.total + " tasks" : "No tasks yet"}</span>
+                </span>
+                <span className="text-right text-xs tabular-nums text-muted-foreground">{project.due_date ? "Due " + format(parseISO(project.due_date), "MMM d, yyyy") : "No due date"}</span>
+                <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true"/>
               </Link>;
             })}
-          </div> : <DashboardEmpty icon={FolderKanban} title="No active projects" detail="Projects marked active will appear here." action={<DashboardLink to="/projects">View projects</DashboardLink>}/>}
+          </div> : <DashboardEmpty icon={FolderKanban} title="No active projects" action={<DashboardLink to="/projects">View projects</DashboardLink>}/>}
         </div>
       </DashboardPanel>
     </>}
     <ClientRelationshipOverview/>
-    {!isLoading && !isError && overview && <DashboardPanel id="activity" title="Recent activity" subtitle="The latest updates across visible projects">
+    {!isLoading && !isError && overview && <DashboardPanel id="activity" title="Recent activity">
       {overview.recentActivity.length ? <div className="divide-y divide-border">
         {overview.recentActivity.map(item=><DashboardRow key={item.id} title={activityDescription(item)} detail={overview.projectName(item.project_id)} right={timeAgo(item.created_at)} to={"/projects/"+item.project_id+"?tab=activity"}/>)}
-      </div> : <DashboardEmpty icon={Activity} title="No project activity yet" detail="Updates will appear as your team works on projects."/>}
+      </div> : <DashboardEmpty icon={Activity} title="No project activity yet"/>}
     </DashboardPanel>}
   </div>;
 }

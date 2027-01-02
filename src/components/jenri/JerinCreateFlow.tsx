@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, CheckSquare2, ChevronDown, ChevronRight, FolderPlus, Loader2, Plus, X } from "lucide-react";
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -70,7 +70,6 @@ function CreateHeader({ title, onBack }: { title: string; onBack: () => void }) 
  * It uses the existing Supabase RLS queries/mutations, not mock data.
  */
 export function JerinCreateFlow() {
-  const { pathname } = useLocation();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { user } = useAuth();
@@ -268,12 +267,6 @@ export function JerinCreateFlow() {
   }
 
   return <Sheet open={view !== "closed"} onOpenChange={open => { if (!saving) setView(open ? "menu" : "closed"); }}>
-    {pathname === "/" && (
-      <SheetTrigger asChild>
-        <button type="button" aria-label="Create new" title="Create new"
-          className="jcf-fab"><Plus size={28} strokeWidth={1.8} /></button>
-      </SheetTrigger>
-    )}
     <SheetContent side="bottom" hideClose overlayClassName="z-[99]"
       className={`jenri jcf-overlay ${view === "menu" ? "jcf-sheet" : "jcf-form-page"} z-[100] w-full border-0`}
       aria-describedby={undefined}

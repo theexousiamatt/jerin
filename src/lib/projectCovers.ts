@@ -21,3 +21,8 @@ export function projectCover(projectId: string, selected?: string | null) {
 export function projectCoverUrl(cover: typeof projectCovers[number]) {
   return `/jenri/covers/${cover.id}.${cover.extension}`;
 }
+
+/** Small previews for the dashboard. Keep the full artwork for project pages. */
+export function projectThumbnailUrl(projectId: string, selected?: string | null) {
+  return `/jenri/covers/thumbs/${projectCover(projectId, selected).id}.webp`;
+}

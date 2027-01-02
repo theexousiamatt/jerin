@@ -1,17 +1,5 @@
 /* Scoped Jerin mobile creation experience — Figma section 153:9515.
    Never overrides legacy Ordo or other workspace routes. */
-.jcf-fab {
-  position: fixed; right: max(21px, env(safe-area-inset-right, 0px));
-  bottom: calc(112px + env(safe-area-inset-bottom, 0px)); z-index: 48;
-  width: 52px; height: 52px; border: 1px solid #8b674d; border-radius: 50%;
-  display: grid; place-items: center; background: #351304; color: white;
-  box-shadow: 0 8px 20px #35130435;
-  transition: transform 180ms ease, box-shadow 180ms ease;
-}
-.jcf-fab:hover { transform: translateY(-2px); box-shadow: 0 12px 26px #35130444; }
-.jcf-fab:active { transform: scale(.95); }
-.jcf-fab:focus-visible { outline: 3px solid #d6ad75; outline-offset: 3px; }
-@media (min-width:1024px) { .jcf-fab { display:none; } }
 .jcf-overlay {
   --jcf-ink: #351304; --jcf-muted: #806b60; --jcf-surface: #fffcfa;
   --jcf-cream: #f8f2eb; --jcf-border: #e9ddd2;
@@ -81,7 +69,6 @@
 .jcf-submit:not(:disabled):hover { background:#512411; }
 @media (prefers-reduced-motion:reduce) {
   .jcf-sheet,.jcf-form-page { animation:none !important; }
-  .jcf-fab { transition:none; }
 }
 @media (min-width:700px) {
   .jcf-sheet { max-width:480px; left:50%; translate:-50% 0; border-radius:36px 36px 0 0; }

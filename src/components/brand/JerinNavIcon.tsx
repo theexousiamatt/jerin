@@ -40,7 +40,7 @@ export function JerinNavIcon({ name, size = 23, className, tone = "tile" }: {
       data-brand-icon={name}
       data-icon-presentation={tone}
       style={{ width: size, height: size, borderRadius: tone === "tile" ? size * 5.2 / 23 : 0, backgroundColor: tone === "tile" ? "var(--jerin-forest)" : "transparent" }}>
-      <img alt="" src={`/jenri/brand-navigation/${tone === "light" ? "light-" : ""}${name}.svg`}
+      <img alt="" src={`/jenri/brand-navigation/${tone === "light" ? "light-" : ""}${name}.svg${["team", "inbox", "activity"].includes(name) ? "?v=collaboration-2" : ""}`}
         width={artworkSize} height={artworkSize} className="block shrink-0" />
     </span>
   );

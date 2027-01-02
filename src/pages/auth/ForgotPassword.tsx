@@ -43,8 +43,8 @@ export default function ForgotPassword() {
 
   return (
     <AuthLayout
-      panelTitle="Reset your password"
-      panelSubtitle="We'll email you a secure link to set a new password and get you back into your workspace."
+      panelTitle={sent ? "Reset your password" : "Forgot password"}
+      panelSubtitle="Enter your email and we'll send you a secure reset link."
     >
       <div className="mx-auto w-full max-w-sm">
         <Link
@@ -71,12 +71,6 @@ export default function ForgotPassword() {
           </div>
         ) : (
           <>
-            <div className="mb-7">
-              <h2 className="text-2xl font-semibold tracking-tight">Forgot password</h2>
-              <p className="mt-1 text-muted-foreground">
-                Enter your email and we'll send you a reset link.
-              </p>
-            </div>
 
             {error && (
               <OrdoAlert variant="error" className="mb-5">

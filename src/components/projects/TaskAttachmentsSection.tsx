@@ -288,7 +288,7 @@ function AttachmentRow({
         <button
           type="button"
           onClick={onPreview}
-          className="relative h-10 w-10 shrink-0 overflow-hidden rounded-small bg-black/5 ring-1 ring-border transition-opacity hover:opacity-80"
+          className="relative h-10 w-10 shrink-0 overflow-hidden rounded-small bg-muted ring-1 ring-border transition-opacity hover:opacity-80"
           aria-label={`Preview ${kind}`}
         >
           {kind === "image" && (
@@ -309,7 +309,7 @@ function AttachmentRow({
           )}
         </button>
       ) : (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-small bg-black/5 text-muted-foreground">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-small bg-muted text-muted-foreground">
           <Icon className="h-4 w-4" />
         </span>
       )}
@@ -328,7 +328,7 @@ function AttachmentRow({
         <button
           type="button"
           onClick={onDownload}
-          className="rounded-small p-1.5 text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground"
+          className="rounded-small p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           aria-label="Download attachment"
         >
           <Download className="h-3.5 w-3.5" />

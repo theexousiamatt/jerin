@@ -147,7 +147,7 @@ export default function ProjectDetail() {
         <button type="button" aria-label="Back to projects" onClick={() => navigate("/projects")}>
           <img src="/jenri/project-detail/back.svg" alt="" />
         </button>
-        {tab === "overview" ? <img src="/jenri/jerin-logo-light-surface.svg" width={110} height={38} alt="Jerin" /> : (
+        {tab === "overview" ? <img src="/jenri/jenri-logo.svg?v=dark-first" width={110} height={38} alt="Jerin" /> : (
           <div className="jerin-project-mobile-name"><h1>{project.name}</h1><p>{currentWorkspace?.name}</p></div>
         )}
         <NotificationButton icon="/jenri/project-detail/notification.svg" />

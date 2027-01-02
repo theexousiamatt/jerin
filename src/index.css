@@ -1,3 +1,5 @@
+@import "./styles/jerin-dark-system.css";
+
 /* Instrument Sans — self-hosted Google Fonts variable files, SIL OFL 1.1. */
 /* latin-ext */
 @font-face {
@@ -56,67 +58,6 @@
   --jerin-muted: #5B7065;
   --jerin-focus: #087E55;
 }
-/* Client OS defaults — scoped workspace theme below. */
-
-@layer base {
-  :root {
-    /* Surfaces */
-    --background: 240 60% 6%;            /* #0a0a1a */
-    --foreground: 220 25% 92%;
-
-    --card: 240 50% 11%;                 /* #141432 */
-    --card-foreground: 220 25% 94%;
-
-    --popover: 240 50% 11%;
-    --popover-foreground: 220 25% 94%;
-
-    /* Brand */
-    --primary: 243 75% 59%;              /* #4f46e5 */
-    --primary-foreground: 240 60% 6%;
-    --primary-glow: 243 90% 70%;
-
-    --secondary: 240 51% 24%;            /* #1e1e5a */
-    --secondary-foreground: 220 25% 94%;
-
-    --muted: 240 30% 16%;
-    --muted-foreground: 220 15% 65%;
-
-    --accent: 243 75% 59%;
-    --accent-foreground: 240 60% 6%;
-
-    --destructive: 0 72% 60%;
-    --destructive-foreground: 0 0% 100%;
-
-    --success: 152 65% 45%;
-    --success-foreground: 240 60% 6%;
-
-    --warning: 38 92% 60%;
-    --warning-foreground: 240 60% 6%;
-
-    --border: 240 35% 20%;
-    --input: 240 35% 20%;
-    --ring: 243 75% 59%;
-
-    --radius: 0.75rem;
-
-    /* Sidebar */
-    --sidebar-background: 240 55% 8%;
-    --sidebar-foreground: 220 20% 80%;
-    --sidebar-primary: 243 75% 59%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 45% 14%;
-    --sidebar-accent-foreground: 220 25% 95%;
-    --sidebar-border: 240 35% 18%;
-    --sidebar-ring: 243 75% 59%;
-
-    /* Effects */
-    --gradient-primary: linear-gradient(135deg, hsl(243 75% 59%), hsl(263 80% 65%));
-    --gradient-surface: linear-gradient(180deg, hsl(240 50% 11%), hsl(240 55% 8%));
-    --shadow-glow: 0 0 40px -10px hsl(243 75% 59% / 0.5);
-    --shadow-elevated: 0 20px 50px -20px hsl(240 80% 4% / 0.8);
-  }
-}
-
 @layer base {
   * { @apply border-border; }
   html, body, #root { @apply h-full; }
@@ -144,98 +85,6 @@
     color: transparent;
   }
 }
-
-/* ============================================================
-   Jerin application theme
-   Applied only within `.client-os` so the rest of the
-   application keeps its defaults. All colors use HSL.
-   ============================================================ */
-:is(.client-os, .jerin-portal-surface) {
-  --background: 0 0% 100%; /* App canvas is pure white; Paper remains a supporting brand token. */
-  --foreground: 157.8947 32.2034% 11.5686%;
-
-  --card: 0 0% 100%;                  /* #FFFFFF panels */
-  --card-foreground: 157.8947 32.2034% 11.5686%;
-
-  --popover: 0 0% 100%;
-  --popover-foreground: 157.8947 32.2034% 11.5686%;
-
-  /* Work, in motion — Jerin brand foundation (Figma 28:534). */
-  --primary: 161.5385 54.1667% 9.4118%;
-  --primary-foreground: 141.8182 40.7407% 94.7059%;
-  --primary-hover: 158.4615 45.8824% 16.6667%;
-  --primary-active: 162.0000 55.5556% 7.0588%;
-  --primary-surface: 137.6471 33.3333% 90.0000%;
-  --primary-border: 145.7143 49.4949% 80.5882%;
-  --primary-text: 161.5385 54.1667% 9.4118%;
-
-  --secondary: 127.5000 19.0476% 91.7647%;
-  --secondary-foreground: 157.8947 32.2034% 11.5686%;
-
-  --muted: 110.0000 18.7500% 93.7255%;
-  --muted-foreground: 148.5714 10.3448% 39.8039%;
-
-  --accent: 161.5385 54.1667% 9.4118%;
-  --accent-foreground: 141.8182 40.7407% 94.7059%;
-
-  --destructive: 0 72% 51%;
-  --destructive-foreground: 0 0% 100%;
-
-  --success: 160 84% 39%;
-  --success-foreground: 0 0% 100%;
-
-  --warning: 32 95% 44%;
-  --warning-foreground: 0 0% 100%;
-
-  --border: 109.0909 18.0328% 88.0392%;
-  --input: 109.0909 18.0328% 88.0392%;
-  --ring: 159.1525 88.0597% 26.2745%;
-
-  /* AI experience — subtle brand-derived tint */
-  --ai-surface: 141.8182 40.7407% 94.7059%;
-  --ai-border: 145.7143 49.4949% 80.5882%;
-  --ai-text: 161.5385 54.1667% 9.4118%;
-  --ai-glow: 158.2123 80.9955% 43.3333%;
-
-  /* Sidebar — strongest branded surface */
-  --sidebar-brand: 161.5385 54.1667% 9.4118%;
-  --sidebar-ink: 141.8182 40.7407% 94.7059%;
-
-  /* tertiary text */
-  --text-tertiary: 218 11% 65%;       /* #9CA3AF */
-
-
-  /* radii */
-  --radius-panel: 28px;
-  --radius-card: 20px;
-  --radius-pill: 99px;
-  --radius-small: 12px;
-
-  /* shadows */
-  --shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.03);
-  --shadow-panel: 0 12px 36px -8px rgba(0, 0, 0, 0.04), 0 4px 16px -4px rgba(0, 0, 0, 0.02);
-  --shadow-hover: 0 16px 40px -8px rgba(0, 0, 0, 0.06);
-
-  /* badges */
-  --badge-green-bg: 152 76% 90%;
-  --badge-green-text: 160 94% 30%;
-  --badge-orange-bg: 45 93% 89%;
-  --badge-orange-text: 32 95% 44%;
-  --badge-red-bg: 0 86% 94%;
-  --badge-red-text: 0 72% 51%;
-
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
-  --sidebar-background: var(--sidebar-brand);
-  --sidebar-foreground: var(--sidebar-ink);
-  --sidebar-primary: 158.2123 80.9955% 43.3333%;
-  --sidebar-primary-foreground: var(--sidebar-brand);
-  --sidebar-accent: 158.4615 45.8824% 16.6667%;
-  --sidebar-accent-foreground: var(--sidebar-ink);
-  --sidebar-border: 158.5714 41.1765% 26.6667%;
-  --sidebar-ring: 158.2123 80.9955% 43.3333%;
-}
-
 
 /* Navigation sheets are portalled outside the workspace theme. */
 .client-os.jerin-navigation-sheet {
@@ -267,7 +116,7 @@
 }
 
 .jerin-navigation-sheet [data-sheet-close]:focus-visible {
-  outline: 2px solid #15C887;
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 
@@ -281,24 +130,17 @@
   }
 }
 
-.jerin-portal-surface:not(.jerin-navigation-sheet) {
-  --background: 0 0% 100%; /* App canvas is pure white; Paper remains a supporting brand token. */
-  --popover: 0 0% 100%;
-  background-color: hsl(var(--popover));
-  color: hsl(var(--popover-foreground));
-}
-
 /* Workspace overview: same Jerin token palette, more compact operational surfaces. */
 .jerin-dashboard-topbar :is([aria-label="Notifications"],[aria-label^="Notifications,"],[aria-label="Account menu"],[aria-label="Open navigation"]) {
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: none;
   transform: none;
 }
 .jerin-dashboard-topbar :has(> input[aria-label="Search workspace"]) {
-  width: clamp(224px, 24vw, 300px);
+  width: clamp(212px, 24vw, 252px);
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: none;
   padding: 8px 12px;
 }
@@ -308,7 +150,7 @@
 }
 .jerin-dashboard :is([aria-label="Notifications"],[aria-label^="Notifications,"]) {
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: none;
 }
 .jerin-dashboard-topbar [aria-label="Account menu"] { min-height: 40px; }

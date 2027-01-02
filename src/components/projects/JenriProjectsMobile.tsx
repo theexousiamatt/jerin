@@ -129,12 +129,12 @@ export function JenriProjectsMobile({
             <img src="/jenri/projects/menu.svg" alt="" />
           </button>
         </SheetTrigger>
-        <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#0B251D]/80">
+        <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-black/70 backdrop-blur-sm">
           <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
           <OrdoSidebar onNavigate={() => setMenuOpen(false)} />
         </SheetContent>
       </Sheet>
-      <img className="jenri-projects-brand" src="/jenri/jerin-logo-light-surface.svg" width={110} height={38} alt="Jerin" />
+      <img className="jenri-projects-brand" src="/jenri/jenri-logo.svg?v=dark-first" width={110} height={38} alt="Jerin" />
       <div className="jenri-projects-notification"><NotificationButton /></div>
     </header>
 

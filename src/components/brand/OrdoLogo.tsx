@@ -21,7 +21,7 @@ const brandAssets = {
   },
 };
 
-export function OrdoIcon({ className, tone = "light", title }: IconProps) {
+export function OrdoIcon({ className, tone = "dark", title }: IconProps) {
   return (
     <img
       src={brandAssets[tone].mark}
@@ -37,7 +37,7 @@ interface LogoProps extends IconProps {
   iconOnly?: boolean;
 }
 
-export function OrdoLogo({ className, tone = "light", iconOnly, title = "Jerin" }: LogoProps) {
+export function OrdoLogo({ className, tone = "dark", iconOnly, title = "Jerin" }: LogoProps) {
   if (iconOnly) return <OrdoIcon className={className} tone={tone} title={title} />;
 
   return (

@@ -107,16 +107,16 @@ export function InviteMemberDrawer({ open, onOpenChange, workspaceName, busy, on
               className={cn(
                 "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors",
                 i < step
-                  ? "bg-[hsl(178,100%,8%)] text-white"
+                  ? "bg-primary text-primary-foreground"
                   : i === step
-                    ? "bg-[hsl(178,100%,8%)] text-white"
+                    ? "bg-primary text-primary-foreground"
                     : "bg-secondary text-muted-foreground",
               )}
             >
               {i < step ? <Check className="h-3.5 w-3.5" /> : i + 1}
             </div>
             {i < STEPS.length - 1 && (
-              <div className={cn("h-px flex-1", i < step ? "bg-[hsl(178,100%,8%)]" : "bg-border")} />
+              <div className={cn("h-px flex-1", i < step ? "bg-primary" : "bg-border")} />
             )}
           </div>
         ))}
@@ -172,17 +172,17 @@ export function InviteMemberDrawer({ open, onOpenChange, workspaceName, busy, on
               className={cn(
                 "flex w-full items-start gap-3 rounded-card border p-4 text-left transition-all",
                 role === r.value
-                  ? "border-[hsl(178,100%,8%)] bg-[hsl(178,40%,97%)] shadow-subtle"
+                  ? "border-primary bg-muted shadow-subtle"
                   : "border-border bg-card hover:border-border/80 hover:bg-secondary/50",
               )}
             >
               <div
                 className={cn(
                   "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-                  role === r.value ? "border-[hsl(178,100%,8%)] bg-[hsl(178,100%,8%)]" : "border-border",
+                  role === r.value ? "border-primary bg-primary" : "border-border",
                 )}
               >
-                {role === r.value && <Check className="h-3 w-3 text-white" />}
+                {role === r.value && <Check className="h-3 w-3 text-primary-foreground" />}
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-semibold">{r.label}</div>

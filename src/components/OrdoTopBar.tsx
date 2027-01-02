@@ -14,7 +14,7 @@ export function OrdoTopBar({ dashboard = false }: { dashboard?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className={cn("flex flex-col gap-4", dashboard && "jerin-dashboard-topbar mx-auto w-full max-w-[1440px] border-b border-border pb-3")}>
+    <header className={cn("flex flex-col gap-4", dashboard && "jerin-dashboard-topbar mx-auto w-full max-w-[1440px]")}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           {/* Mobile drawer trigger */}
@@ -25,7 +25,7 @@ export function OrdoTopBar({ dashboard = false }: { dashboard?: boolean }) {
             >
               <Menu className="h-5 w-5" />
             </SheetTrigger>
-            <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#0B251D]/80">
+            <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-black/70 backdrop-blur-sm">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <OrdoSidebar onNavigate={() => setOpen(false)} />
             </SheetContent>

@@ -26,7 +26,7 @@ export function ClientHeader({ title, subtitle }: ClientHeaderProps) {
             >
               <Menu className="h-5 w-5" />
             </SheetTrigger>
-            <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#0B251D]/80">
+            <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-black/70 backdrop-blur-sm">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <ClientSidebar onNavigate={() => setOpen(false)} />
             </SheetContent>

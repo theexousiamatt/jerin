@@ -24,17 +24,16 @@ import { ClientRelationshipOverview } from "@/components/clients/ClientRelations
 import { ChangesRequested, JerinHomeHeader, ProjectCarousel } from "@/components/jenri/JerinHomeMobile";
 import { DashboardPanel, DashboardLink, DashboardEmpty, dashboardSurface } from "@/components/dashboard/DashboardPanel";
 
-function StatCard({ label, value, icon: Icon, hint, href, urgent = false }: {
+function StatCard({ label, value, icon: _Icon, hint, href, urgent = false }: {
   label: string; value: number | null; icon: LucideIcon; hint: string; href: string; urgent?: boolean;
 }) {
   const className = "group block min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-  const card = <Card className={cn(dashboardSurface, "flex h-full min-w-0 flex-col gap-2.5 p-3.5 transition-colors group-hover:border-primary/40 sm:p-4")}>
+  const card = <Card className={cn(dashboardSurface, "flex h-full min-h-[128px] min-w-0 flex-col gap-[9px] p-4 transition-colors group-hover:border-primary/40")}>
     <div className="flex min-w-0 items-start gap-2">
-      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0 text-muted-foreground", urgent && (value ?? 0) > 0 && "text-destructive")} strokeWidth={1.7} aria-hidden="true" />
-      <span className="min-w-0 text-xs font-medium leading-5 text-muted-foreground sm:text-sm">{label}</span>
+      <span className={cn("min-w-0 text-sm font-medium leading-5 text-muted-foreground",urgent && (value ?? 0) > 0 && "text-destructive")}>{label}</span>
     </div>
-    <p className="break-words text-[30px] font-semibold leading-none tracking-tight tabular-nums sm:text-[32px]">{value ?? "—"}</p>
-    <p className="mt-auto text-xs leading-relaxed text-muted-foreground">{hint}</p>
+    <p className="break-words text-[36px] font-semibold leading-10 tracking-tight tabular-nums">{value ?? "—"}</p>
+    <p className="mt-auto text-xs leading-4 text-muted-foreground">{hint}</p>
   </Card>;
   return href.startsWith("#") ? <a href={href} className={className}>{card}</a> : <Link to={href} className={className}>{card}</Link>;
 }
@@ -45,7 +44,7 @@ function DashboardRow({ title, detail, right, to, indicator }: {
   return <Link to={to} className="group flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5">
     <div className="min-w-0 flex-1">
       <p className="break-words text-sm font-medium leading-5 group-hover:text-primary">{title}</p>
-      <p className="mt-0.5 break-words text-xs leading-relaxed text-muted-foreground">{detail}</p>
+      <p className="mt-0.5 break-words text-xs leading-4 text-muted-foreground">{detail}</p>
     </div>
     {right && <span className={cn("max-w-[36%] shrink-0 text-right text-xs leading-4 tabular-nums text-muted-foreground", indicator === "urgent" && "font-medium text-destructive")}>{right}</span>}
     <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-primary" strokeWidth={1.7} aria-hidden="true"/>
@@ -86,18 +85,18 @@ export default function Dashboard() {
   const assignedCount = taskData ? filterWorkTasks(taskData.tasks, taskData.assignees, user?.id, "open", true, now).length : null;
   const overduePath = `/tasks?view=overdue&assignee=all&from=${today}`;
 
-  return <div className="jerin-dashboard mx-auto flex w-full max-w-[1440px] min-w-0 flex-col gap-5 pb-6">
+  return <div className="jerin-dashboard mx-auto flex w-full max-w-[1440px] min-w-0 flex-col gap-6 pb-6">
     <JerinHomeHeader />
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <p className="mb-1 break-words text-xs font-medium text-muted-foreground md:hidden">{currentWorkspace?.name ?? "Workspace"}</p>
-        <h1 className="text-[26px] font-semibold leading-8 tracking-tight">Overview</h1>
+        <h1 className="text-[28px] font-semibold leading-8 tracking-tight">Overview</h1>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Your clients, projects and next steps in one place.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="outline" size="sm" className="h-9 rounded-lg bg-card shadow-none"><Link to="/inbox"><Inbox className="mr-2 h-4 w-4" strokeWidth={1.7}/>Inbox</Link></Button>
-        <Button asChild size="sm" className="h-9 rounded-lg shadow-none"><Link to="/tasks"><CheckSquare2 className="mr-2 h-4 w-4" strokeWidth={1.7}/>My tasks</Link></Button>
-        <Button variant="outline" size="icon" className="h-9 w-9 rounded-lg bg-card shadow-none" aria-label="Refresh dashboard" onClick={() => void refetch()} disabled={isFetching}><RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} strokeWidth={1.7} aria-hidden="true"/></Button>
+        <Button asChild variant="outline" size="sm" className="h-10 rounded-[10px] bg-secondary shadow-none"><Link to="/inbox"><Inbox className="mr-2 h-4 w-4" strokeWidth={1.7}/>Inbox</Link></Button>
+        <Button asChild size="sm" className="h-10 rounded-[10px] shadow-none"><Link to="/tasks"><CheckSquare2 className="mr-2 h-4 w-4" strokeWidth={1.7}/>My tasks</Link></Button>
+        <Button variant="outline" size="icon" className="h-10 w-10 rounded-[10px] bg-card shadow-none" aria-label="Refresh dashboard" onClick={() => void refetch()} disabled={isFetching}><RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} strokeWidth={1.7} aria-hidden="true"/></Button>
       </div>
     </header>
     {isLoading ? <>
@@ -119,12 +118,12 @@ export default function Dashboard() {
               {overview.overdueTasks.length ? <div className="divide-y divide-border/70">
                 {overview.overdueTasks.slice(0,5).map(task=><DashboardRow key={task.id} title={task.title} detail={task.project_name} right={dateShort(task.due_date)} to={"/projects/"+task.project_id+"?task="+task.id} indicator="urgent"/>)}
                 {overview.overdueTasks.length>5 && <div className="px-4 py-2 sm:px-5"><DashboardLink to={overduePath}>View all overdue tasks</DashboardLink></div>}
-              </div> : <p className="px-4 pb-3 text-xs leading-relaxed text-muted-foreground sm:px-5">No overdue tasks. You're all caught up.</p>}
+              </div> : <p className="px-4 pb-3 text-xs leading-4 text-muted-foreground sm:px-5">No overdue tasks. You're all caught up.</p>}
             </Subsection>
             <Subsection id="pending-approvals" title="Awaiting client approval" count={overview.pendingApprovals.length}>
               {overview.pendingApprovals.length ? <div className="divide-y divide-border/70">
                 {overview.pendingApprovals.map(item=><DashboardRow key={item.id} title={item.title} detail={overview.projectName(item.project_id)} right="In review" to={"/projects/"+item.project_id+"?tab=deliverables"}/>)}
-              </div> : <p className="px-4 pb-3 text-xs leading-relaxed text-muted-foreground sm:px-5">Nothing is currently awaiting approval.</p>}
+              </div> : <p className="px-4 pb-3 text-xs leading-4 text-muted-foreground sm:px-5">Nothing is currently awaiting approval.</p>}
             </Subsection>
             <ChangesRequested overview={overview}/>
           </div>
@@ -145,7 +144,7 @@ export default function Dashboard() {
                 <Card className="flex h-full min-w-0 flex-col gap-3 rounded-lg p-4 shadow-none transition-colors group-hover:border-primary/40">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h3 className="min-w-0 flex-1 break-words text-sm font-semibold leading-5">{project.name}</h3>
-                    <span className={cn("rounded-md px-2 py-1 text-[11px] font-medium",project.health==="blocked"?"bg-red-50 text-red-800":project.health==="at_risk"?"bg-amber-50 text-amber-900":"bg-muted text-muted-foreground")}>{project.health==="blocked"?"Blocked":project.health==="at_risk"?"At risk":"On track"}</span>
+                    <span className={cn("rounded-md px-2 py-1 text-[11px] font-medium",project.health==="blocked"?"bg-destructive/10 text-destructive":project.health==="at_risk"?"bg-warning/10 text-warning":"bg-muted text-muted-foreground")}>{project.health==="blocked"?"Blocked":project.health==="at_risk"?"At risk":"On track"}</span>
                   </div>
                   <div className="mt-auto flex items-center justify-between gap-2 text-xs"><span className="text-muted-foreground">{progress.total?progress.completed+"/"+progress.total+" tasks":"No tasks yet"}</span><span className="font-medium tabular-nums">{progress.percent}%</span></div>
                   <Progress aria-label={project.name+" progress"} value={progress.percent} className="h-1.5"/>

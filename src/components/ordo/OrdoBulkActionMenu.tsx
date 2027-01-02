@@ -73,7 +73,7 @@ export function OrdoBulkActionMenu({
       aria-label={`${count} tasks selected`}
       className="client-os fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-pill border border-border bg-card px-2 py-1.5 shadow-hover animate-in slide-in-from-bottom-4"
     >
-      <span className="ml-2 mr-1 rounded-pill bg-[hsl(178,100%,8%)] px-2.5 py-1 text-xs font-semibold text-white">
+      <span className="ml-2 mr-1 rounded-pill bg-secondary px-2.5 py-1 text-xs font-semibold text-foreground">
         {count} selected
       </span>
 

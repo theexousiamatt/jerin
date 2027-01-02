@@ -25,14 +25,14 @@ export const ROLE_META: Record<WorkspaceRole, RoleMeta> = {
     value: "owner",
     label: "Owner",
     description: "Full access — billing, settings, delete & transfer ownership.",
-    badge: "bg-[hsl(178,100%,8%)] text-white",
+    badge: "bg-primary text-primary-foreground",
     weight: 0,
   },
   manager: {
     value: "manager",
     label: "Manager",
     description: "Manage projects, tasks & members. Cannot delete workspace.",
-    badge: "bg-[hsl(178,40%,90%)] text-[hsl(178,100%,12%)]",
+    badge: "bg-secondary text-foreground",
     weight: 1,
   },
   member: {

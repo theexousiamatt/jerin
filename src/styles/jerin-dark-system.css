@@ -1,0 +1,115 @@
+/* Jerin / approved dark-first Figma direction. All application and portal
+   surfaces inherit these roles. Brand values remain separate from UI colors. */
+:root {
+  color-scheme: dark;
+  --jerin-canvas: #101010;
+  --jerin-surface: #181818;
+  --jerin-raised: #202020;
+  --jerin-overlay: #262626;
+  --jerin-border: #303030;
+  --jerin-border-strong: #525252;
+  --jerin-text: #fafafa;
+  --jerin-text-secondary: #a1a1a1;
+  --jerin-text-muted: #858585;
+  --jerin-action: #fafafa;
+  --jerin-action-ink: #101010;
+  --jerin-danger: #f28c8c;
+  --jerin-warning: #e1ba82;
+  --jerin-positive: #15c887;
+  --jerin-focus-neutral: #a1a1a1;
+  --jerin-press: #333333;
+  --jerin-space-2: 2px;
+  --jerin-space-4: 4px;
+  --jerin-space-8: 8px;
+  --jerin-space-12: 12px;
+  --jerin-space-16: 16px;
+  --jerin-space-24: 24px;
+  --jerin-space-32: 32px;
+  --jerin-space-48: 48px;
+  --jerin-control-radius: 10px;
+  --jerin-card-radius: 12px;
+  --jerin-field-radius: 14px;
+  --jerin-dialog-radius: 22px;
+  --jerin-auth-radius: 28px;
+  --jerin-sidebar-width: 255px;
+  --jerin-rail-width: 52px;
+  --jerin-motion-fast: 150ms;
+  --jerin-motion-enter: 200ms;
+  --jerin-motion-exit: 150ms;
+  --jerin-motion-ease: cubic-bezier(.4,0,.2,1);
+  --background: 0 0% 6.27451%;
+  --foreground: 0 0% 98.0392%;
+  --card: 0 0% 9.41176%;
+  --card-foreground: var(--foreground);
+  --popover: 0 0% 12.549%;
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --primary-hover: 0 0% 87%;
+  --primary-active: 0 0% 78%;
+  --primary-surface: 0 0% 14.902%;
+  --primary-border: 0 0% 32.1569%;
+  --primary-text: var(--foreground);
+  --primary-glow: var(--primary);
+  --secondary: 0 0% 12.549%;
+  --secondary-foreground: var(--foreground);
+  --muted: 0 0% 14.902%;
+  --muted-foreground: 0 0% 63.1373%;
+  --accent: 0 0% 14.902%;
+  --accent-foreground: var(--foreground);
+  --destructive: 0 79.6875% 74.902%;
+  --destructive-foreground: 0 0% 6.27451%;
+  --success: 158.2123 80.9955% 43.3333%;
+  --success-foreground: var(--background);
+  --warning: 35.3684 61.2903% 69.6078%;
+  --warning-foreground: var(--background);
+  --border: 0 0% 18.8235%;
+  --input: 0 0% 18.8235%;
+  --ring: 0 0% 63.1373%;
+  --ai-surface: 0 0% 9.41176%;
+  --ai-border: var(--border);
+  --ai-text: var(--foreground);
+  --ai-glow: var(--ring);
+  --text-tertiary: 0 0% 52.1569%;
+  --sidebar-brand: var(--background);
+  --sidebar-ink: var(--foreground);
+  --sidebar-background: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--background);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --radius: 12px;
+  --radius-panel: var(--jerin-dialog-radius);
+  --radius-card: var(--jerin-card-radius);
+  --radius-small: var(--jerin-control-radius);
+  --radius-pill: 999px;
+  --shadow-subtle: none;
+  --shadow-panel: none;
+  --shadow-hover: none;
+  --shadow-glow: none;
+  --shadow-elevated: 0 12px 32px rgb(0 0 0 / .32);
+  --gradient-primary: var(--jerin-action);
+  --gradient-surface: var(--jerin-surface);
+  --badge-green-bg: 158 45% 14%;
+  --badge-green-text: var(--success);
+  --badge-orange-bg: 35 38% 15%;
+  --badge-orange-text: var(--warning);
+  --badge-red-bg: 0 37% 16%;
+  --badge-red-text: var(--destructive);
+}
+:is(.client-os,.jerin-portal-surface) { background-color: hsl(var(--background)); color: hsl(var(--foreground)); }
+.jerin-portal-surface:not(.jerin-navigation-sheet) { background-color: hsl(var(--popover)); color: hsl(var(--popover-foreground)); }
+:where(button, a, input, textarea, select, [role="button"], [role="tab"]):focus-visible { outline: 2px solid var(--jerin-focus-neutral); outline-offset: 2px; }
+:where(button, a, input, textarea, select, [role="button"], [role="tab"]) { transition-timing-function: var(--jerin-motion-ease); }
+:where([role="menu"], [role="listbox"], [data-radix-popper-content-wrapper] > div) { border-radius: 8px; box-shadow: var(--shadow-elevated); }
+:where([role="dialog"]) { color: var(--jerin-text); }
+.jerin-shell-sidebar { border-inline-end: 1px solid var(--jerin-border); }
+.jerin-dashboard-topbar { border: 0; padding-bottom: 0; }
+.jerin-dashboard-topbar :is([aria-label="Notifications"],[aria-label="Account menu"],[aria-label="Open navigation"]) { background: var(--jerin-surface); border-radius: var(--jerin-control-radius); }
+.jerin-dashboard-topbar :has(> input[aria-label="Search workspace"]) { background: var(--jerin-surface); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

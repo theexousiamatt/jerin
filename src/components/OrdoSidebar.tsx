@@ -58,14 +58,14 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
   return (
     <nav
       aria-label="Workspace navigation"
-      className={cn("flex h-full flex-col overflow-y-auto bg-[hsl(var(--sidebar-brand))] py-4", collapsed ? "px-2" : "px-3")}
+      className={cn("flex h-full flex-col overflow-y-auto bg-[hsl(var(--sidebar-brand))] py-4", collapsed ? "px-2" : "px-2")}
     >
       {/* Header / logo */}
-      <div className={cn("flex shrink-0 items-center pb-4", collapsed ? "justify-center px-2" : "gap-3 px-2")}>
+      <div className={cn("flex shrink-0 items-center pb-4", collapsed ? "justify-center px-0" : "gap-3 px-2")}>
         {collapsed ? (
           <OrdoIcon tone="dark" className="h-7 w-7" title="Jerin" />
         ) : (
-          <OrdoLogo tone="dark" className="h-7" />
+          <OrdoLogo tone="dark" className="h-[34px]" />
         )}
       </div>
 

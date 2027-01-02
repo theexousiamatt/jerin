@@ -14,7 +14,7 @@ interface OnboardingShellProps {
 }
 
 function OrdoMark() {
-  return <OrdoIcon tone="light" className="h-9 w-9" title="Jerin" />;
+  return <OrdoIcon tone="dark" className="h-9 w-9" title="Jerin" />;
 }
 
 /**

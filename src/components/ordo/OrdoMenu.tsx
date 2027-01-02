@@ -102,7 +102,7 @@ function renderItem(item: OrdoMenuItem, P: Primitives): ReactNode {
         <Icon
           className={cn(
             "mr-2 h-4 w-4 shrink-0",
-            item.ai && "text-[hsl(178,100%,8%)]",
+            item.ai && "text-foreground",
             item.destructive && "text-destructive",
           )}
         />

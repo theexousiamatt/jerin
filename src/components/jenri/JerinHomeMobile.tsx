@@ -1,7 +1,9 @@
 import { format, parseISO } from "date-fns";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FolderKanban } from "lucide-react";
+import { FolderKanban, Menu } from "lucide-react";
+import { UserProfileMenu } from "@/components/client/UserProfileMenu";
+import { OrdoLogo } from "@/components/brand";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -119,18 +121,21 @@ export function ProjectCarousel({ overview }: { overview: Overview }) {
 export function JerinHomeHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   return <header className="flex items-center justify-between gap-3 md:hidden">
-    <img src="/jenri/home/mark.svg" width={26} height={34} alt="Jerin" />
-    <div className="flex items-center gap-2">
-      <NotificationButton />
+    <div className="flex min-w-0 items-center gap-2">
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetTrigger asChild><button type="button" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Open workspace menu">
-          <img className="h-5 w-5" src="/jenri/home/menu.svg" alt="" />
+        <SheetTrigger asChild><button type="button" className="flex h-10 w-9 shrink-0 items-center justify-center rounded-[10px] border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Open workspace menu">
+          <Menu className="h-5 w-5" aria-hidden="true" />
         </button></SheetTrigger>
-        <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#0B251D]/80">
+        <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-black/70 backdrop-blur-sm">
           <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
           <OrdoSidebar onNavigate={() => setMenuOpen(false)} />
         </SheetContent>
       </Sheet>
+      <OrdoLogo tone="dark" className="h-8 shrink-0" />
+    </div>
+    <div className="flex shrink-0 items-center gap-2">
+      <NotificationButton />
+      <UserProfileMenu settingsPath="/settings" />
     </div>
   </header>;
 }

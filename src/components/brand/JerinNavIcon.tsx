@@ -39,8 +39,8 @@ export function JerinNavIcon({ name, size = 23, className, tone = "tile" }: {
     <span aria-hidden="true" className={cn("inline-flex shrink-0 items-center justify-center overflow-hidden", className)}
       data-brand-icon={name}
       data-icon-presentation={tone}
-      style={{ width: size, height: size, borderRadius: tone === "tile" ? size * 5.2 / 23 : 0, backgroundColor: tone === "tile" ? "var(--jerin-forest)" : "transparent" }}>
-      <img alt="" src={`/jenri/brand-navigation/${tone === "light" ? "light-" : ""}${name}.svg${["team", "inbox", "activity"].includes(name) ? "?v=collaboration-2" : ""}`}
+      style={{ width: size, height: size, borderRadius: tone === "tile" ? size * 5.2 / 23 : 0, backgroundColor: tone === "tile" ? "var(--jerin-raised)" : "transparent" }}>
+      <img alt="" src={`/jenri/brand-navigation/${tone === "light" ? "light-" : "dark-"}${name}.svg${tone === "light" ? "" : "?v=dark-first"}`}
         width={artworkSize} height={artworkSize} className="block shrink-0" />
     </span>
   );

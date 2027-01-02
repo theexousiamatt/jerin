@@ -23,15 +23,15 @@ function AppShell() {
       {/* Fixed structural sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-300 ease-in-out lg:block",
-          collapsed ? "w-[72px]" : "w-[240px]",
+          "jerin-shell-sidebar fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-150 ease-in-out lg:block",
+          collapsed ? "w-[var(--jerin-rail-width)]" : "w-[var(--jerin-sidebar-width)]",
         )}
       >
         <OrdoSidebar collapsed={collapsed} />
       </aside>
 
-      <div className={cn("flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out", collapsed ? "lg:ml-[72px]" : "lg:ml-[240px]")}>
-        <div className={cn("flex min-w-0 flex-1 flex-col gap-6 p-4 sm:gap-8 sm:p-8", jerinMobilePage && "max-lg:gap-0 max-lg:p-0", dashboardPage && "gap-5 p-4 sm:gap-5 sm:p-6 lg:p-7", projectDetailPage && "max-md:gap-0 max-md:p-0")}>
+      <div className={cn("flex min-h-screen flex-col transition-[margin] duration-150 ease-in-out", collapsed ? "lg:ml-[var(--jerin-rail-width)]" : "lg:ml-[var(--jerin-sidebar-width)]")}>
+        <div className={cn("flex min-w-0 flex-1 flex-col gap-6 p-4 sm:gap-8 sm:p-8", jerinMobilePage && "max-lg:gap-0 max-lg:p-0", dashboardPage && "gap-6 p-4 sm:gap-6 sm:p-6 lg:px-12 lg:py-7", projectDetailPage && "max-md:gap-0 max-md:p-0")}>
           <div className={cn(jerinMobilePage && "max-lg:hidden", dashboardPage && "max-md:hidden", projectDetailPage && "max-md:hidden")}><OrdoTopBar dashboard={dashboardPage} /></div>
           <main className={cn("flex min-w-0 flex-1 flex-col gap-6 sm:gap-8", jerinMobilePage && "max-lg:gap-0")}>
             <Outlet />

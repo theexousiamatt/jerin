@@ -1,34 +1,16 @@
 import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { JerinAuthShell } from "@/components/auth/JerinAuthShell";
 import "@/styles/jenri.css";
 
 const ASSETS = "/jenri/";
 
-function BackButton({ className = "" }: { className?: string }) {
-  const navigate = useNavigate();
-  return <button className={`jenri-back ${className}`} type="button" aria-label="Go back"
-    onClick={() => window.history.length > 1 ? navigate(-1) : navigate("/")}>
-    <img src={ASSETS + "back.svg"} alt="" aria-hidden="true" />
-  </button>;
-}
-
 export function JenriAuthLayout({ children, page }: { children: ReactNode; page: "sign-in" | "sign-up" }) {
   return <div className={`jenri jenri-auth-${page === "sign-in" ? "signin" : "signup"}`}>
-    <div className="jenri-auth">
-      <div className="jenri-auth-mobile-header">
-        <BackButton className="jenri-back" />
-        <img className="jenri-logo" src={ASSETS + "jenri-logo.svg"} alt="Jerin" />
-      </div>
-      <aside className="jenri-auth-photo" aria-label="Jerin — Plan, organise, and get work done together">
-        <img className="jenri-logo" src={ASSETS + "jenri-logo.svg"} alt="Jerin" />
-        <p className="jenri-photo-caption">Plan, organise, and get work done together.</p>
-      </aside>
-      <main className="jenri-auth-panel">
-        <BackButton className="jenri-desktop-back" />
-        <div className="jenri-auth-panel-inner">{children}</div>
-      </main>
-    </div>
+    <JerinAuthShell kind={page}>
+      {children}
+      <p className="jerin-auth-legal">By continuing, you agree to the <a href="/terms-of-service" target="_blank" rel="noreferrer">Terms of Service</a> and <a href="/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a>.</p>
+    </JerinAuthShell>
   </div>;
 }
 
@@ -39,11 +21,10 @@ export function JenriAuthIntro({
   subtitle?: string;
   accountSwitch: ReactNode;
 }) {
-  return <header className="jenri-auth-intro">
+  return <><header className="jenri-auth-intro">
     <h1>{title}</h1>
-    <p className="jenri-auth-switch">{accountSwitch}</p>
     {subtitle && <p className="jenri-auth-subtitle">{subtitle}</p>}
-  </header>;
+  </header><p className="jenri-auth-switch">{accountSwitch}</p></>;
 }
 
 export function JenriPasswordField(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label?: string }) {

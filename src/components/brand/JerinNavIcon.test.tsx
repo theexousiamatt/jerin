@@ -15,7 +15,7 @@ describe("Jerin Figma navigation artwork", () => {
     for (const [route, name] of Object.entries(routes)) {
       const html = renderToStaticMarkup(<JerinRouteIcon route={route} fallback={Circle} size={JERIN_SIDEBAR_ICON_SIZE} />);
       expect(html).toContain(`data-brand-icon="${name}"`);
-      expect(html).toContain(`/jenri/brand-navigation/${name}.svg`);
+      expect(html).toContain(`/jenri/brand-navigation/dark-${name}.svg`);
       expect(html).toContain('aria-hidden="true"');
       expect(html).toContain("width:30px");
       expect(html).toContain("height:30px");
@@ -35,7 +35,7 @@ describe("Jerin Figma navigation artwork", () => {
     expect(utility).toContain("width:30px;height:30px");
     expect(utility).toContain('width="22"');
   });
-  it("includes the exact two-tone source files and keeps the mobile slot at 20px", () => {
+  it("includes the original and approved monochrome source files and keeps the mobile slot at 20px", () => {
     for (const name of Object.values(routes)) {
       for (const prefix of ["", "light-"]) {
         const svg = readFileSync(`public/jenri/brand-navigation/${prefix}${name}.svg`, "utf8");
@@ -43,6 +43,9 @@ describe("Jerin Figma navigation artwork", () => {
         expect(svg).toContain("#15C887");
         expect(svg).toContain(prefix ? "#0B251D" : "#ECF7F0");
       }
+      const dark = readFileSync(`public/jenri/brand-navigation/dark-${name}.svg`, "utf8");
+      expect(dark).toContain("#A1A1A1");
+      expect(dark).not.toContain("#15C887");
       const html = renderToStaticMarkup(<JerinNavIcon name={name as JerinNavIconName} size={20}/>);
       expect(html).toContain("width:20px");
     }

@@ -9,7 +9,7 @@ interface OnboardingSidebarProps {
 }
 
 function OrdoMark() {
-  return <OrdoIcon tone="light" className="mb-6 h-10 w-10" title="Jerin" />;
+  return <OrdoIcon tone="dark" className="mb-6 h-10 w-10" title="Jerin" />;
 }
 
 /**

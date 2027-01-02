@@ -76,7 +76,7 @@ export function TaskDrawerProperties({
           className={cn(
             "mt-0.5 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             complete
-              ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+              ? "border-success/30 bg-success/10 text-success hover:bg-success/15"
               : "border-border text-muted-foreground hover:border-foreground/25 hover:bg-muted hover:text-foreground",
           )}>
           {complete ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : <Circle className="h-4 w-4" aria-hidden="true" />}

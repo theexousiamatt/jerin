@@ -11,17 +11,15 @@ export function DashboardPanel({ id, title, subtitle, action, children, classNam
   children: ReactNode; className?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={id + "-heading"} className={cn("min-w-0", className)}>
-      <Card className={cn(dashboardSurface, "h-full overflow-hidden")}>
-        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-5">
+    <section id={id} aria-labelledby={id + "-heading"} className={cn("flex min-w-0 flex-col gap-2", className)}>
+        <div className="flex flex-wrap items-start justify-between gap-2 pb-1">
           <div className="min-w-0">
-            <h2 id={id + "-heading"} className="text-[15px] font-semibold leading-5 tracking-tight">{title}</h2>
+            <h2 id={id + "-heading"} className="text-xl font-semibold leading-6 tracking-tight">{title}</h2>
             {subtitle && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{subtitle}</p>}
           </div>
           {action}
         </div>
-        {children}
-      </Card>
+      <Card className={cn(dashboardSurface, "flex-1 overflow-hidden")}>{children}</Card>
     </section>
   );
 }
@@ -35,8 +33,8 @@ export function DashboardLink({ to, children }: {to: string; children: ReactNode
 export function DashboardEmpty({ icon: Icon, title, detail, action }: {
   icon: LucideIcon; title: string; detail?: string; action?: ReactNode;
 }) {
-  return <div className="flex min-w-0 items-start gap-3 px-4 py-5 sm:px-5">
-    <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-muted-foreground" strokeWidth={1.7} aria-hidden="true" />
+  return <div className="flex min-w-0 flex-col items-start gap-2 px-5 py-5">
+    <Icon className="mt-0.5 h-[24px] w-[24px] shrink-0 text-muted-foreground" strokeWidth={1.7} aria-hidden="true" />
     <div className="min-w-0 flex-1">
       <p className="text-sm font-medium leading-5">{title}</p>
       {detail && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{detail}</p>}

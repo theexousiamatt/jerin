@@ -15,7 +15,16 @@
   --jerin-action-ink: #101010;
   --jerin-danger: #f28c8c;
   --jerin-warning: #e1ba82;
-  --jerin-positive: #15c887;
+  --jerin-brand-accent: #15c887;
+  --jerin-positive: var(--jerin-brand-accent);
+  --jerin-link: var(--jerin-brand-accent);
+  /* Authentication has a lower-contrast, near-black surface stack. */
+  --jerin-auth-canvas: #0b0b0b;
+  --jerin-auth-surface: #101010;
+  --jerin-auth-field: #181818;
+  --jerin-auth-frame: #454545;
+  --jerin-auth-action: #ffffff;
+  --jerin-auth-action-hover: #f0f0f0;
   --jerin-focus-neutral: #a1a1a1;
   --jerin-press: #333333;
   --jerin-space-2: 2px;

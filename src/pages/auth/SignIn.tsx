@@ -84,10 +84,13 @@ export default function SignIn() {
       <form onSubmit={onSubmit} className="jenri-auth-form" style={{marginTop:error?16:0}}>
         <label className="jerin-auth-label">Email address<input className="jenri-field" type="email" aria-label="Email address" placeholder="Email"
           autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <div className="jerin-auth-label"><label htmlFor="jerin-auth-password">Password</label><JenriPasswordField id="jerin-auth-password" label="Password" required autoComplete="current-password"
-          value={password} onChange={e => setPassword(e.target.value)} /></div>
-        <div className="jenri-forgot">
-          <Link className="jenri-utility-link" to={authPath("/auth/forgot-password", returnTo, email.trim())}>Forgot password?</Link>
+        <div className="jerin-auth-label">
+          <div className="jerin-auth-password-heading">
+            <label htmlFor="jerin-auth-password">Password</label>
+            <Link className="jenri-utility-link jenri-forgot" to={authPath("/auth/forgot-password", returnTo, email.trim())}>Forgot password?</Link>
+          </div>
+          <JenriPasswordField id="jerin-auth-password" label="Password" required autoComplete="current-password"
+            value={password} onChange={e => setPassword(e.target.value)} />
         </div>
         <button type="submit" className="jenri-primary-button" disabled={busy || !!socialPending}>
           {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}

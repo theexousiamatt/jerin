@@ -66,7 +66,15 @@
 .jenri .jenri-auth-intro p { color: var(--jenri-muted); font-size: 13px; letter-spacing: -.39px; line-height: 1.5; margin: 16px auto 0; max-width: 232px; }
 .jenri .jenri-auth-form { display: flex; flex-direction: column; gap: 12px; }
 .jenri .jenri-auth-form .jenri-primary-button { margin-top: 24px; }
-.jenri .jenri-forgot { text-align: right; margin-top: 12px; }
+.jenri .jerin-auth-password-heading {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.jenri .jenri-forgot {
+  display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0;
+  font-weight: 600; color: var(--jenri-cacao); text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .jenri .jenri-social-section { margin-top: 48px; }
 .jenri .jenri-social-label { color: var(--jenri-muted); font-size: 13px; letter-spacing: -.39px; text-align: center; margin: 0 0 24px; }
 .jenri .jenri-social-actions { display: flex; flex-direction: column; gap: 12px; }
@@ -238,7 +246,6 @@
   .jenri .jenri-auth-form { gap: 12px; }
   .jenri .jenri-auth-form .jenri-field { height: 60px; }
   .jenri .jenri-password-toggle { height: 60px; }
-  .jenri .jenri-forgot { display: none; }
   .jenri.jenri-auth-signin .jenri-auth-form .jenri-primary-button {
     background: var(--jenri-cacao);
     box-shadow: none;
@@ -285,7 +292,6 @@
   .jenri .jenri-social-section { margin-top: 0; }
   .jenri .jenri-social-label.jenri-auth-separator { margin: 24px 0; }
   .jenri .jenri-auth-form .jenri-primary-button { margin-top: 12px; }
-  .jenri .jenri-forgot { display: block; margin-top: 12px; }
   .jenri.jenri-auth-signin .jenri-primary-button {
     background: linear-gradient(78deg, rgba(58,1,27,.42), rgba(126,94,53,.42)),var(--jenri-cacao);
     box-shadow: inset 0 -2px 40px rgba(208,172,113,.39);

@@ -54,6 +54,14 @@ describe('authentication workflows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByText('Confirmation options')).toBeInTheDocument();
   });
+  it('keeps password recovery next to the password label and retains the typed email and return destination', () => {
+    render(<MemoryRouter initialEntries={['/?redirect=%2Ftasks%3Fview%3Dopen']}><Routes><Route path="/" element={<SignIn/>}/></Routes></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'member@example.com' } });
+    const link = screen.getByRole('link', { name: 'Forgot password?' });
+    expect(link).toBeVisible();
+    expect(link).toHaveAttribute('href', '/auth/forgot-password?email=member%40example.com&redirect=%2Ftasks%3Fview%3Dopen');
+    expect(link.closest('.jerin-auth-password-heading')).toContainElement(screen.getByText('Password', { selector: 'label' }));
+  });
   it('offers verification recovery after an unconfirmed-email sign-in', async () => {
     mocks.signInWithPassword.mockResolvedValue({ error: { code: 'email_not_confirmed', message: 'Email not confirmed' } });
     show(<SignIn/>);

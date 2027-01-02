@@ -15,7 +15,7 @@
 .jcf-overlay {
   --jcf-ink: var(--jerin-forest); --jcf-muted: var(--jerin-muted); --jcf-surface: #fff;
   --jcf-cream: #e6eee7; --jcf-border: #dde6db;
-  color: var(--jcf-ink); font-family: "Circular Std", "Circular", "Avenir Next", "Inter", system-ui, sans-serif;
+  color: var(--jcf-ink); font-family: var(--jerin-font-family);
   -webkit-font-smoothing: antialiased;
 }
 .jcf-overlay *, .jcf-overlay *::before, .jcf-overlay *::after { box-sizing: border-box; }

@@ -62,7 +62,9 @@ try {
       assert.equal(fontStyles.headingWeight, '700', 'Figma heading Bold weight');
       assert.equal(fontStyles.accountWeight, '500', 'Figma account copy Medium weight');
       assert.equal(fontStyles.linkWeight, '700', 'Figma account link Bold weight');
-      assert.ok(fontStyles.fontStack.includes('Circular Std') && fontStyles.fontStack.includes('DM Sans'), 'Licensed font first, stable fallback');
+      await page.evaluate(() => document.fonts.ready);
+      assert.ok(fontStyles.fontStack.includes('Instrument Sans'), 'Approved Jerin brand font');
+      assert.ok(await page.evaluate(() => document.fonts.check('700 16px \"Instrument Sans\"', 'Jerin')), 'Self-hosted font loaded');
       const googleIcon = await bbox(page, '.jenri-social-button[data-provider="google"] img');
       const appleIcon = await bbox(page, '.jenri-social-button[data-provider="apple"] img');
       within(googleIcon.width, 18, 0.5, 'Google native vector width');

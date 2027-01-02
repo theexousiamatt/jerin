@@ -35,8 +35,8 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
 
   const linkClass = (active: boolean) =>
     cn(
-      "flex min-h-9 items-center rounded-md py-2 text-[13px] font-medium transition-colors",
-      collapsed ? "justify-center px-2.5" : "px-3",
+      "flex min-h-12 items-center rounded-md py-1.5 text-[15px] font-medium transition-colors",
+      collapsed ? "justify-center px-2" : "px-3",
       "text-white/75 hover:bg-white/[0.08] hover:text-white",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
       active && "bg-white/[0.14] text-white hover:text-white font-semibold",
@@ -54,7 +54,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
             aria-label={collapsed ? item.title : undefined}
             className={linkClass(active)}
           >
-            <JerinRouteIcon route={item.url} fallback={item.icon} className={cn(!collapsed && "mr-2.5")} />
+            <JerinRouteIcon route={item.url} fallback={item.icon} size={36} className={cn(!collapsed && "mr-2.5")} />
             {!collapsed && <span className="whitespace-nowrap">{item.title}</span>}
           </NavLink>
         </SidebarTooltip>
@@ -99,7 +99,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
               aria-label={collapsed ? settingsItem.title : undefined}
               className={linkClass(isActive(settingsItem.url, settingsItem.end))}
             >
-              <JerinRouteIcon route={settingsItem.url} fallback={settingsItem.icon} className={cn(!collapsed && "mr-2.5")} />
+              <JerinRouteIcon route={settingsItem.url} fallback={settingsItem.icon} size={36} className={cn(!collapsed && "mr-2.5")} />
               {!collapsed && <span className="whitespace-nowrap">{settingsItem.title}</span>}
             </NavLink>
           </SidebarTooltip>
@@ -113,8 +113,8 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         className={cn(
-          "mt-3 hidden items-center rounded-small py-2.5 text-sm font-medium text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 lg:flex",
-          collapsed ? "justify-center px-2.5" : "px-3",
+          "mt-3 hidden items-center rounded-small py-2.5 text-[15px] font-medium text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 lg:flex",
+          collapsed ? "justify-center px-2" : "px-3",
         )}
       >
         {collapsed ? (

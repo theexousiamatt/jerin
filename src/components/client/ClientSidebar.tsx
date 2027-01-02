@@ -26,8 +26,8 @@ export function ClientSidebar({ onNavigate, collapsed = false }: ClientSidebarPr
 
   const linkClass = (active: boolean) =>
     cn(
-      "flex items-center rounded-small py-2.5 text-sm font-medium transition-colors",
-      collapsed ? "justify-center px-2.5" : "px-3",
+      "flex min-h-12 items-center rounded-small py-1.5 text-[15px] font-medium transition-colors",
+      collapsed ? "justify-center px-2" : "px-3",
       "text-white/65 hover:bg-white/[0.08] hover:text-white/90",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
       active && "bg-white/[0.12] text-white hover:text-white",
@@ -63,7 +63,7 @@ export function ClientSidebar({ onNavigate, collapsed = false }: ClientSidebarPr
                   aria-label={collapsed ? item.title : undefined}
                   className={cn(linkClass(active), "relative")}
                 >
-                  <JerinRouteIcon route={item.url} fallback={item.icon} size={20} className={cn(!collapsed && "mr-3")} />
+                  <JerinRouteIcon route={item.url} fallback={item.icon} size={36} className={cn(!collapsed && "mr-3")} />
                   {!collapsed && <span className="animate-fade-in whitespace-nowrap">{item.title}</span>}
                   {badge !== null &&
                     (collapsed ? (
@@ -87,8 +87,8 @@ export function ClientSidebar({ onNavigate, collapsed = false }: ClientSidebarPr
         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         className={cn(
-          "mt-3 hidden items-center rounded-small py-2.5 text-sm font-medium text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 lg:flex",
-          collapsed ? "justify-center px-2.5" : "px-3",
+          "mt-3 hidden items-center rounded-small py-2.5 text-[15px] font-medium text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 lg:flex",
+          collapsed ? "justify-center px-2" : "px-3",
         )}
       >
         {collapsed ? (

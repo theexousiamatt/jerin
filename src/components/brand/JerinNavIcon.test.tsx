@@ -21,6 +21,20 @@ describe("Jerin Figma navigation artwork", () => {
       expect(html).toContain("height:30px");
     }
   });
+  it("keeps the sidebar slot fixed, removes nested tiles and normalizes artwork optically", () => {
+    for (const [route, name] of Object.entries(routes)) {
+      const html = renderToStaticMarkup(<JerinRouteIcon route={route} fallback={Circle} size={JERIN_SIDEBAR_ICON_SIZE} sidebar />);
+      expect(html).toContain(`data-brand-icon="${name}"`);
+      expect(html).toContain('data-icon-presentation="sidebar"');
+      expect(html).toContain("width:30px;height:30px;border-radius:0;background-color:transparent");
+      const artwork = Number(html.match(/<img[^>]*width="([0-9.]+)"/)?.[1]);
+      expect(artwork).toBeGreaterThanOrEqual(22);
+      expect(artwork).toBeLessThanOrEqual(25);
+    }
+    const utility = renderToStaticMarkup(<JerinRouteIcon route="/client/deliverables" fallback={Circle} size={30} sidebar />);
+    expect(utility).toContain("width:30px;height:30px");
+    expect(utility).toContain('width="22"');
+  });
   it("includes the exact two-tone source files and keeps the mobile slot at 20px", () => {
     for (const name of Object.values(routes)) {
       for (const prefix of ["", "light-"]) {

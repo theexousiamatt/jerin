@@ -1,6 +1,6 @@
 import { JerinRouteIcon, JERIN_SIDEBAR_ICON_SIZE } from "@/components/brand/JerinNavIcon";
 import { NavLink, useLocation } from "react-router-dom";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { sidebarLinkClass, sidebarHeadingClass, SidebarCollapseButton } from "@/components/SidebarChrome";
 import { cn } from "@/lib/utils";
 import { navForRole, type NavItem } from "@/components/navigation";
 import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
@@ -33,14 +33,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
   const isActive = (url: string, end?: boolean) =>
     end ? pathname === url : pathname === url || pathname.startsWith(url + "/");
 
-  const linkClass = (active: boolean) =>
-    cn(
-      "flex min-h-12 items-center rounded-md py-1.5 text-[15px] font-medium transition-colors",
-      collapsed ? "justify-center px-2" : "px-3",
-      "text-white/75 hover:bg-white/[0.08] hover:text-white",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
-      active && "bg-white/[0.14] text-white hover:text-white font-semibold",
-    );
+  const linkClass = (active: boolean) => sidebarLinkClass(active, collapsed);
 
   const renderItem = (item: NavItem) => {
     const active = isActive(item.url, item.end);
@@ -54,7 +47,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
             aria-label={collapsed ? item.title : undefined}
             className={linkClass(active)}
           >
-            <JerinRouteIcon route={item.url} fallback={item.icon} size={JERIN_SIDEBAR_ICON_SIZE} className={cn(!collapsed && "mr-2.5")} />
+            <JerinRouteIcon route={item.url} fallback={item.icon} size={JERIN_SIDEBAR_ICON_SIZE} sidebar className={cn(!collapsed && "mr-2")} />
             {!collapsed && <span className="whitespace-nowrap">{item.title}</span>}
           </NavLink>
         </SidebarTooltip>
@@ -65,10 +58,10 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
   return (
     <nav
       aria-label="Workspace navigation"
-      className={cn("flex h-full flex-col overflow-y-auto bg-[hsl(var(--sidebar-brand))] py-5", collapsed ? "px-2" : "px-4")}
+      className={cn("flex h-full flex-col overflow-y-auto bg-[hsl(var(--sidebar-brand))] py-4", collapsed ? "px-2" : "px-3")}
     >
       {/* Header / logo */}
-      <div className={cn("flex items-center pb-4", collapsed ? "justify-center px-2" : "gap-3 px-2")}>
+      <div className={cn("flex shrink-0 items-center pb-4", collapsed ? "justify-center px-2" : "gap-3 px-2")}>
         {collapsed ? (
           <OrdoIcon tone="dark" className="h-7 w-7" title="Jerin" />
         ) : (
@@ -77,21 +70,21 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
       </div>
 
       {/* Workspace switcher */}
-      <div className={cn("mb-2 rounded-small bg-white/[0.06]", collapsed ? "p-0.5" : "p-1")}>
+      <div className="mb-3 shrink-0">
         <WorkspaceSwitcher collapsed={collapsed} />
       </div>
 
       {/* Nav items */}
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-1">
         {groups.map(group => <div key={group.label}>
-          {!collapsed && <p className="mb-1.5 px-3 text-[11px] font-medium text-white/65">{group.label}</p>}
+          {!collapsed && <p className={sidebarHeadingClass}>{group.label}</p>}
           <ul aria-label={group.label} className="flex flex-col gap-0.5">{group.items.map(renderItem)}</ul>
         </div>)}
       </div>
 
       {/* Settings */}
       {settingsItem && (
-        <div className="mt-4 border-t border-white/10 pt-4">
+        <div className="mt-2 shrink-0 border-t border-white/[0.08] pt-2">
           <SidebarTooltip label={settingsItem.title} enabled={collapsed}>
             <NavLink
               to={settingsItem.url}
@@ -99,7 +92,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
               aria-label={collapsed ? settingsItem.title : undefined}
               className={linkClass(isActive(settingsItem.url, settingsItem.end))}
             >
-              <JerinRouteIcon route={settingsItem.url} fallback={settingsItem.icon} size={JERIN_SIDEBAR_ICON_SIZE} className={cn(!collapsed && "mr-2.5")} />
+              <JerinRouteIcon route={settingsItem.url} fallback={settingsItem.icon} size={JERIN_SIDEBAR_ICON_SIZE} sidebar className={cn(!collapsed && "mr-2")} />
               {!collapsed && <span className="whitespace-nowrap">{settingsItem.title}</span>}
             </NavLink>
           </SidebarTooltip>
@@ -107,25 +100,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
       )}
 
       {/* Collapse / expand control (desktop only) */}
-      <button
-        type="button"
-        onClick={toggle}
-        title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        className={cn(
-          "mt-3 hidden items-center rounded-small py-2.5 text-[15px] font-medium text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 lg:flex",
-          collapsed ? "justify-center px-2" : "px-3",
-        )}
-      >
-        {collapsed ? (
-          <PanelLeftOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
-        ) : (
-          <>
-            <PanelLeftClose className="mr-3 h-5 w-5 shrink-0" aria-hidden="true" />
-            <span className="whitespace-nowrap">Collapse</span>
-          </>
-        )}
-      </button>
+      <SidebarCollapseButton collapsed={collapsed} toggle={toggle} />
     </nav>
   );
 }

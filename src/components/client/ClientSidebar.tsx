@@ -1,7 +1,7 @@
 import { JerinRouteIcon, JERIN_SIDEBAR_ICON_SIZE } from "@/components/brand/JerinNavIcon";
 import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import { NavLink, useLocation } from "react-router-dom";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { sidebarLinkClass, SidebarCollapseButton } from "@/components/SidebarChrome";
 import { cn } from "@/lib/utils";
 import { clientNavItems } from "./clientNav";
 import { useActionItems } from "@/hooks/useClientDashboard";
@@ -24,22 +24,15 @@ export function ClientSidebar({ onNavigate, collapsed = false }: ClientSidebarPr
   const isActive = (url: string, end?: boolean) =>
     end ? pathname === url : pathname === url || pathname.startsWith(url + "/");
 
-  const linkClass = (active: boolean) =>
-    cn(
-      "flex min-h-12 items-center rounded-small py-1.5 text-[15px] font-medium transition-colors",
-      collapsed ? "justify-center px-2" : "px-3",
-      "text-white/65 hover:bg-white/[0.08] hover:text-white/90",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30",
-      active && "bg-white/[0.12] text-white hover:text-white",
-    );
+  const linkClass = (active: boolean) => sidebarLinkClass(active, collapsed);
 
   return (
     <nav
       aria-label="Client navigation"
-      className={cn("flex h-full flex-col bg-[hsl(var(--sidebar-brand))] py-6", collapsed ? "px-2" : "px-4")}
+      className={cn("flex h-full flex-col overflow-y-auto bg-[hsl(var(--sidebar-brand))] py-4", collapsed ? "px-2" : "px-3")}
     >
       {/* Header / logo */}
-      <div className={cn("flex items-center pb-6", collapsed ? "justify-center px-2" : "gap-3 px-2")}>
+      <div className={cn("flex shrink-0 items-center pb-4", collapsed ? "justify-center px-2" : "gap-3 px-2")}>
         {collapsed ? (
           <OrdoIcon tone="dark" className="h-7 w-7" title="Jerin" />
         ) : (
@@ -47,9 +40,9 @@ export function ClientSidebar({ onNavigate, collapsed = false }: ClientSidebarPr
         )}
       </div>
 
-      <div className="mb-5"><WorkspaceSwitcher collapsed={collapsed} /></div>
+      <div className="mb-3 shrink-0"><WorkspaceSwitcher collapsed={collapsed} /></div>
       {/* Nav items */}
-      <ul className="flex flex-1 flex-col gap-1">
+      <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto py-1">
         {clientNavItems.map((item) => {
           const active = isActive(item.url, item.end);
           const badge = item.badgeKey === "approvals" && approvalsCount > 0 ? approvalsCount : null;
@@ -63,8 +56,8 @@ export function ClientSidebar({ onNavigate, collapsed = false }: ClientSidebarPr
                   aria-label={collapsed ? item.title : undefined}
                   className={cn(linkClass(active), "relative")}
                 >
-                  <JerinRouteIcon route={item.url} fallback={item.icon} size={JERIN_SIDEBAR_ICON_SIZE} className={cn(!collapsed && "mr-3")} />
-                  {!collapsed && <span className="animate-fade-in whitespace-nowrap">{item.title}</span>}
+                  <JerinRouteIcon route={item.url} fallback={item.icon} size={JERIN_SIDEBAR_ICON_SIZE} sidebar className={cn(!collapsed && "mr-2")} />
+                  {!collapsed && <span className="whitespace-nowrap">{item.title}</span>}
                   {badge !== null &&
                     (collapsed ? (
                       <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-white" aria-hidden="true" />
@@ -81,25 +74,7 @@ export function ClientSidebar({ onNavigate, collapsed = false }: ClientSidebarPr
       </ul>
 
       {/* Collapse / expand control (desktop only) */}
-      <button
-        type="button"
-        onClick={toggle}
-        title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        className={cn(
-          "mt-3 hidden items-center rounded-small py-2.5 text-[15px] font-medium text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 lg:flex",
-          collapsed ? "justify-center px-2" : "px-3",
-        )}
-      >
-        {collapsed ? (
-          <PanelLeftOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
-        ) : (
-          <>
-            <PanelLeftClose className="mr-3 h-5 w-5 shrink-0" aria-hidden="true" />
-            <span className="animate-fade-in whitespace-nowrap">Collapse</span>
-          </>
-        )}
-      </button>
+      <SidebarCollapseButton collapsed={collapsed} toggle={toggle} />
     </nav>
   );
 }

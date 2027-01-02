@@ -16,8 +16,8 @@ const brandAssets = {
     logo: "/jenri/jerin-logo-light-surface.svg",
   },
   dark: {
-    mark: "/jenri/jerin-mark.svg",
-    logo: "/jenri/jenri-logo.svg",
+    mark: "/jenri/jerin-mark.svg?v=forest-signal-20270102",
+    logo: "/jenri/jenri-logo.svg?v=forest-signal-20270102",
   },
 };
 

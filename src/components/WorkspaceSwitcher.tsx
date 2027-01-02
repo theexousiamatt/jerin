@@ -22,21 +22,21 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left outline-none transition-colors hover:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-white/30"
+        className={cn("flex min-h-11 w-full items-center gap-2.5 rounded-lg bg-white/[0.045] px-2.5 py-1.5 text-left transition-colors hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#15C887]", collapsed && "justify-center px-1.5")}
         aria-label="Switch workspace"
       >
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-sm font-semibold text-white">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/[0.10] text-[13px] font-semibold text-white">
           {initial}
         </div>
         {!collapsed && (
           <>
             <div className="min-w-0 flex-1 leading-tight">
-              <div className="truncate text-sm font-medium text-white">{currentWorkspace.name}</div>
-              <div className="truncate text-[11px] capitalize text-white/60">
+              <div className="truncate text-[14px] leading-[18px] font-medium text-white">{currentWorkspace.name}</div>
+              <div className="truncate text-[11px] leading-[14px] capitalize text-white/55">
                 {currentWorkspace.role}
               </div>
             </div>
-            <ChevronsUpDown className="h-4 w-4 shrink-0 text-white/60" />
+            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-white/50" />
           </>
         )}
       </DropdownMenuTrigger>

@@ -5,3 +5,5 @@ Motion: 150ms color and navigation, 200ms entrance, 150ms exit, visible neutral 
 Figma contains live-observed values and dated signed-in captures; exact internal Krea motion not independently accessible. All visual adaptation is original Jerin code and content.
 
 Authentication color refinement: near-black canvas #0B0B0B, panel #101010, field #181818, frame #454545, white #FFFFFF primary actions, and accessible brand-green #15C887 Terms of Service and Privacy Policy links. Auth-specific semantic tokens do not alter dashboard surfaces or authentication behavior.
+
+Auth typography: Instrument Sans remains the self-hosted product typeface. Auth title 30/34 at 650, body 15/22 at 400, labels 14/20 at 500, controls 16/22 at 600 (inputs 400), secondary/legal 13/18. Balance legal text and keep each legal link unbroken. This scoped type scale does not alter the authenticated workspace.

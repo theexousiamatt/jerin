@@ -126,7 +126,7 @@ export function JerinHomeHeader() {
         <SheetTrigger asChild><button type="button" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Open workspace menu">
           <img className="h-5 w-5" src="/jenri/home/menu.svg" alt="" />
         </button></SheetTrigger>
-        <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#351001]/80">
+        <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#0B251D]/80">
           <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
           <OrdoSidebar onNavigate={() => setMenuOpen(false)} />
         </SheetContent>

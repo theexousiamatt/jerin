@@ -1,3 +1,4 @@
+import { JerinRouteIcon } from "@/components/brand/JerinNavIcon";
 import { NavLink, useLocation } from "react-router-dom";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
             aria-label={collapsed ? item.title : undefined}
             className={linkClass(active)}
           >
-            <item.icon className={cn("h-[18px] w-[18px] shrink-0", !collapsed && "mr-2.5")} aria-hidden="true" />
+            <JerinRouteIcon route={item.url} fallback={item.icon} className={cn(!collapsed && "mr-2.5")} />
             {!collapsed && <span className="whitespace-nowrap">{item.title}</span>}
           </NavLink>
         </SidebarTooltip>
@@ -98,7 +99,7 @@ export function OrdoSidebar({ onNavigate, collapsed = false }: OrdoSidebarProps)
               aria-label={collapsed ? settingsItem.title : undefined}
               className={linkClass(isActive(settingsItem.url, settingsItem.end))}
             >
-              <settingsItem.icon className={cn("h-[18px] w-[18px] shrink-0", !collapsed && "mr-2.5")} aria-hidden="true" />
+              <JerinRouteIcon route={settingsItem.url} fallback={settingsItem.icon} className={cn(!collapsed && "mr-2.5")} />
               {!collapsed && <span className="whitespace-nowrap">{settingsItem.title}</span>}
             </NavLink>
           </SidebarTooltip>

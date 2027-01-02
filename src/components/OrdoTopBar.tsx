@@ -25,7 +25,7 @@ export function OrdoTopBar({ dashboard = false }: { dashboard?: boolean }) {
             >
               <Menu className="h-5 w-5" />
             </SheetTrigger>
-            <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#351001]/80">
+            <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#0B251D]/80">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <OrdoSidebar onNavigate={() => setOpen(false)} />
             </SheetContent>

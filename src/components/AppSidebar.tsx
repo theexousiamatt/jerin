@@ -1,3 +1,4 @@
+import { JerinRouteIcon } from "@/components/brand/JerinNavIcon";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   Sidebar,
@@ -44,7 +45,7 @@ export function AppSidebar() {
                     tooltip={item.title}
                   >
                     <NavLink to={item.url} end={item.end}>
-                      <item.icon className="h-4 w-4" />
+                      <JerinRouteIcon route={item.url} fallback={item.icon} size={20} />
                       <span>{item.title}</span>
                     </NavLink>
                   </SidebarMenuButton>

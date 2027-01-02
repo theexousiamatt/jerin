@@ -2,7 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Client OS — Midnight Indigo design system. All colors HSL. */
+/* Jerin brand primitives — exact colors in Figma 28:534. */
+:root {
+  --jerin-forest: #0B251D;
+  --jerin-signal: #15C887;
+  --jerin-mint: #B5E6CA;
+  --jerin-paper: #F3F5F0;
+  --jerin-ink: #142720;
+  --jerin-ice: #ECF7F0;
+  --jerin-muted: #5B7065;
+  --jerin-focus: #087E55;
+}
+/* Client OS defaults — scoped workspace theme below. */
 
 @layer base {
   :root {
@@ -96,32 +107,32 @@
    application keeps its defaults. All colors use HSL.
    ============================================================ */
 :is(.client-os, .jerin-portal-surface) {
-  --background: 31 29% 96%;
-  --foreground: 17.3 96.3% 10.6%;
+  --background: 84.0000 20.0000% 95.0980%;
+  --foreground: 157.8947 32.2034% 11.5686%;
 
   --card: 0 0% 100%;                  /* #FFFFFF panels */
-  --card-foreground: 17.3 96.3% 10.6%;
+  --card-foreground: 157.8947 32.2034% 11.5686%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 17.3 96.3% 10.6%;
+  --popover-foreground: 157.8947 32.2034% 11.5686%;
 
-  /* Espresso primary and warm supporting tones. */
-  --primary: 17.3 96.3% 10.6%;
-  --primary-foreground: 0 0% 100%;
-  --primary-hover: 24 77% 17%;
-  --primary-active: 17 96% 8%;
-  --primary-surface: 36 50% 95%;
-  --primary-border: 32 34% 84%;
-  --primary-text: 26 43% 22%;
+  /* Work, in motion — Jerin brand foundation (Figma 28:534). */
+  --primary: 161.5385 54.1667% 9.4118%;
+  --primary-foreground: 141.8182 40.7407% 94.7059%;
+  --primary-hover: 158.4615 45.8824% 16.6667%;
+  --primary-active: 162.0000 55.5556% 7.0588%;
+  --primary-surface: 137.6471 33.3333% 90.0000%;
+  --primary-border: 145.7143 49.4949% 80.5882%;
+  --primary-text: 161.5385 54.1667% 9.4118%;
 
-  --secondary: 34 36% 94%;
-  --secondary-foreground: 26 43% 22%;
+  --secondary: 127.5000 19.0476% 91.7647%;
+  --secondary-foreground: 157.8947 32.2034% 11.5686%;
 
-  --muted: 30 24% 95%;
-  --muted-foreground: 21 17% 40%;
+  --muted: 110.0000 18.7500% 93.7255%;
+  --muted-foreground: 148.5714 10.3448% 39.8039%;
 
-  --accent: 17.3 96.3% 10.6%;
-  --accent-foreground: 0 0% 100%;
+  --accent: 161.5385 54.1667% 9.4118%;
+  --accent-foreground: 141.8182 40.7407% 94.7059%;
 
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
@@ -132,19 +143,19 @@
   --warning: 32 95% 44%;
   --warning-foreground: 0 0% 100%;
 
-  --border: 32 26% 89%;
-  --input: 32 26% 89%;
-  --ring: 29 46% 43%;
+  --border: 109.0909 18.0328% 88.0392%;
+  --input: 109.0909 18.0328% 88.0392%;
+  --ring: 159.1525 88.0597% 26.2745%;
 
   /* AI experience — subtle brand-derived tint */
-  --ai-surface: 37 53% 96%;
-  --ai-border: 35 32% 85%;
-  --ai-text: 26 43% 22%;
-  --ai-glow: 29 46% 43%;
+  --ai-surface: 141.8182 40.7407% 94.7059%;
+  --ai-border: 145.7143 49.4949% 80.5882%;
+  --ai-text: 161.5385 54.1667% 9.4118%;
+  --ai-glow: 158.2123 80.9955% 43.3333%;
 
   /* Sidebar — strongest branded surface */
-  --sidebar-brand: 17.3 96.3% 10.6%; /* #351001 */
-  --sidebar-ink: 0 0% 100%;          /* white logo + active text */
+  --sidebar-brand: 161.5385 54.1667% 9.4118%;
+  --sidebar-ink: 141.8182 40.7407% 94.7059%;
 
   /* tertiary text */
   --text-tertiary: 218 11% 65%;       /* #9CA3AF */
@@ -171,6 +182,14 @@
 
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
+  --sidebar-background: var(--sidebar-brand);
+  --sidebar-foreground: var(--sidebar-ink);
+  --sidebar-primary: 158.2123 80.9955% 43.3333%;
+  --sidebar-primary-foreground: var(--sidebar-brand);
+  --sidebar-accent: 158.4615 45.8824% 16.6667%;
+  --sidebar-accent-foreground: var(--sidebar-ink);
+  --sidebar-border: 158.5714 41.1765% 26.6667%;
+  --sidebar-ring: 158.2123 80.9955% 43.3333%;
 }
 
 
@@ -204,7 +223,7 @@
 }
 
 .jerin-navigation-sheet [data-sheet-close]:focus-visible {
-  outline: 2px solid #d0ac71;
+  outline: 2px solid #15C887;
   outline-offset: 2px;
 }
 
@@ -219,8 +238,8 @@
 }
 
 .jerin-portal-surface:not(.jerin-navigation-sheet) {
-  --background: 34 48% 98%;
-  --popover: 34 48% 98%;
+  --background: 84.0000 20.0000% 95.0980%;
+  --popover: 84.0000 20.0000% 95.0980%;
   background-color: hsl(var(--popover));
   color: hsl(var(--popover-foreground));
 }

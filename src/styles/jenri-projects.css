@@ -2,9 +2,9 @@
 
 /* Figma 114:2: mobile Projects page only. Do not change global Ordo tokens. */
 .jenri-projects-mobile {
-  --jp-dark: #351001;
-  --jp-text: #4f361c;
-  --jp-card: #fbfaf8;
+  --jp-dark: var(--jerin-forest);
+  --jp-text: var(--jerin-ink);
+  --jp-card: var(--jerin-paper);
   --jp-gray: #f5f5f5;
   --jp-green: #e8f5e0;
   --jp-amber: #fff0d1;
@@ -25,7 +25,7 @@
 .jenri-projects-mobile button { font: inherit; cursor: pointer; }
 .jenri-projects-mobile button:focus-visible,
 .jenri-projects-mobile a:focus-visible {
-  outline: 2px solid #b98246;
+  outline: 2px solid var(--jerin-focus);
   outline-offset: 3px;
 }
 .jenri-projects-header {
@@ -63,7 +63,7 @@
   transition: background .18s ease, transform .18s ease;
 }
 .jenri-projects-icon-button:hover,
-.jenri-projects-notification button:hover { background: #efe9e3; }
+.jenri-projects-notification button:hover { background: #e6eee7; }
 .jenri-projects-icon-button:active,
 .jenri-projects-notification button:active { transform: scale(.96); }
 .jenri-projects-icon-button img { display: block; width: 22px; height: 22px; }
@@ -190,7 +190,7 @@
   border-radius: 24px;
   transition: background .18s ease;
 }
-.jenri-project-card:hover { background: #f7f4f0; }
+.jenri-project-card:hover { background: var(--jerin-paper); }
 .jenri-project-card-open {
   display: flex;
   align-items: flex-start;
@@ -265,7 +265,7 @@
 .jenri-project-status-success { background: var(--jp-green); color: #1f5c1a; }
 .jenri-project-status-warning { background: var(--jp-amber); color: #854a0a; }
 .jenri-project-status-danger { background: #fee5dc; color: #9e3623; }
-.jenri-project-status-neutral { background: #f0e8de; color: var(--jp-text); }
+.jenri-project-status-neutral { background: #e6eee7; color: var(--jp-text); }
 .jenri-project-meta {
   position: absolute;
   top: 58px;
@@ -288,8 +288,8 @@
   display: flex;
   align-items: center;
 }
-.jenri-project-members .ring-background { --tw-ring-color: #fbfaf8; }
-.jenri-project-members .bg-muted { background-color: #f0e8de; color: #351001; }
+.jenri-project-members .ring-background { --tw-ring-color: var(--jerin-paper); }
+.jenri-project-members .bg-muted { background-color: #e6eee7; color: var(--jerin-forest); }
 .jenri-project-no-members {
   font-size: 11px;
   font-weight: 500;
@@ -311,7 +311,7 @@
   border: 0;
   border-radius: 14px;
 }
-.jenri-project-options:hover { background: #f0e8de; }
+.jenri-project-options:hover { background: #e6eee7; }
 .jenri-project-options img { display: block; width: 28px; height: 28px; }
 .jenri-projects-state {
   margin: 28px auto;

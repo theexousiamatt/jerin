@@ -1,7 +1,8 @@
+import { JerinNavIcon } from "@/components/brand/JerinNavIcon";
 import {useEffect,useState,type FormEvent} from "react";
 import {Link} from "react-router-dom";
 import {ClientEmailPanel} from "@/components/clients/ClientEmail";
-import {Loader2,Sparkles,Plus,Mail,FolderKanban} from "lucide-react";
+import {Loader2,Plus,Mail,FolderKanban} from "lucide-react";
 import {toast} from "sonner";
 import {OrdoDrawer} from "@/components/ordo/OrdoDrawer";
 import {OrdoField} from "@/components/ordo/OrdoField";
@@ -31,7 +32,7 @@ export function ClientRecordDrawer({open,onOpenChange,client,projects,initialPro
  return <OrdoDrawer open={open} onOpenChange={next=>{if(!save.isPending)onOpenChange(next);}} title={client?client.name:"New client"} description={client?"Manage your relationship, projects and communication.":"Add a client without inviting them to Jerin."} className="sm:max-w-lg"
  footer={<><Button variant="outline" disabled={save.isPending} onClick={()=>onOpenChange(false)}>{client?"Close":"Cancel"}</Button>{(!client||tab==="details")&&<Button type="submit" form="jerin-client-form" disabled={save.isPending||!draft.name.trim()}>{save.isPending&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{client?"Save changes":"Add client"}</Button>}</>}>
  {!client?details:<Tabs value={tab} onValueChange={setTab} className="space-y-5">
-  <div className="grid grid-cols-2 gap-2"><Button variant="outline" onClick={()=>setTab("communication")}><Mail className="mr-1.5 h-4 w-4"/>Email client</Button><Button asChild variant="outline"><Link to={"/ask-jerin?client="+client.id} onClick={()=>onOpenChange(false)}><Sparkles className="mr-1.5 h-4 w-4"/>Ask Jerin</Link></Button></div>
+  <div className="grid grid-cols-2 gap-2"><Button variant="outline" onClick={()=>setTab("communication")}><Mail className="mr-1.5 h-4 w-4"/>Email client</Button><Button asChild variant="outline"><Link to={"/ask-jerin?client="+client.id} onClick={()=>onOpenChange(false)}><JerinNavIcon name="ask-jerin" size={20} className="mr-1.5"/>Ask Jerin</Link></Button></div>
   <TabsList className="grid h-auto w-full grid-cols-3"><TabsTrigger value="details">Details</TabsTrigger><TabsTrigger value="projects">Projects ({projects.length})</TabsTrigger><TabsTrigger value="communication">Emails</TabsTrigger></TabsList>
   <TabsContent value="details">{details}</TabsContent>
   <TabsContent value="projects" className="space-y-3">

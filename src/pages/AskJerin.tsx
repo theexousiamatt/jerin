@@ -1,3 +1,4 @@
+import { JerinNavIcon } from "@/components/brand/JerinNavIcon";
 import {useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {useQuery} from "@tanstack/react-query";
@@ -38,7 +39,7 @@ function ClientAssistant({client,workspaceId}:{client:ClientRecord;workspaceId:s
   <OrdoField label="Ask about this client" htmlFor="jerin-ai-question">
    <OrdoTextarea id="jerin-ai-question" rows={3} maxLength={600} value={question} disabled={pending} onChange={e=>setQuestion(e.target.value)} placeholder="What should I communicate to this client next?"/>
   </OrdoField>
-  <Button disabled={pending||!question.trim()} onClick={()=>void ask("summary",true)}>{pending?<Loader2 className="mr-2 h-4 w-4 animate-spin"/>:<Sparkles className="mr-2 h-4 w-4"/>}Ask Jerin</Button>
+  <Button disabled={pending||!question.trim()} onClick={()=>void ask("summary",true)}>{pending?<Loader2 className="mr-2 h-4 w-4 animate-spin"/>:<JerinNavIcon name="ask-jerin" size={20} className="mr-2"/>}Ask Jerin</Button>
   {pending&&<p role="status" className="text-sm text-muted-foreground">Reviewing the available client context…</p>}
   {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
   {result&&<div aria-live="polite" className="space-y-4 rounded-card border border-border bg-muted/30 p-4">
@@ -60,7 +61,7 @@ function AskWorkspace({workspaceId}:{workspaceId:string}){
  function select(id:string){setParams(id==="none"?{}:{client:id},{replace:true});}
  return <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
   <Card className="space-y-5 p-5 sm:p-6">
-   <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-small bg-primary/10 text-primary"><Sparkles className="h-5 w-5"/></div><div><h2 className="font-semibold">Client assistant</h2><p className="text-sm text-muted-foreground">Get context and decide what to do next.</p></div></div>
+   <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-small bg-primary/10 text-primary"><JerinNavIcon name="ask-jerin" size={24}/></div><div><h2 className="font-semibold">Client assistant</h2><p className="text-sm text-muted-foreground">Get context and decide what to do next.</p></div></div>
    <p className="rounded-small bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">When you ask Jerin, client and project names, recorded project status and recent email activity metadata are shared with the configured AI provider. Email addresses, message contents, files and comments are not included. Do not enter sensitive details in your question.</p>
    {clients.isLoading?<p className="text-sm text-muted-foreground">Loading clients…</p>:clients.isError?<Button variant="outline" onClick={()=>clients.refetch()}>Retry clients</Button>:!clients.data?.length?<div className="space-y-2"><p className="text-sm text-muted-foreground">Add a client to start using Jerin AI.</p><Button asChild variant="outline"><Link to="/clients">Go to clients</Link></Button></div>:<>
     <OrdoField label="Client" htmlFor="jerin-ai-client"><OrdoSelect id="jerin-ai-client" value={selected?.id??"none"} options={[{value:"none",label:"Select a client"},...clients.data.map(c=>({value:c.id,label:c.name}))]} onValueChange={select}/></OrdoField>

@@ -1,14 +1,15 @@
+import { JerinNavIcon, JerinRouteIcon } from "@/components/brand/JerinNavIcon";
 import type { CSSProperties } from "react";
 import { matchPath, NavLink, useLocation } from "react-router-dom";
-import { CheckCheck, FolderKanban, House, Package, Users } from "lucide-react";
+import { CheckCheck, FolderKanban, House, Package } from "lucide-react";
 import { useActionItems } from "@/hooks/useClientDashboard";
 import { cn } from "@/lib/utils";
 import "@/styles/jerin-mobile-nav.css";
 
 const studioItems = [
-  { title: "Home", url: "/", icon: "home", end: true },
+  { title: "Home", url: "/", icon: "overview", end: true },
   { title: "Projects", url: "/projects", icon: "projects", end: false },
-  { title: "Tasks", url: "/tasks", icon: "tasks", end: false },
+  { title: "Tasks", url: "/tasks", icon: "my-tasks", end: false },
   { title: "Inbox", url: "/inbox", icon: "inbox", end: false },
 ] as const;
 
@@ -38,7 +39,7 @@ function StudioMobileNav({clientFirst=false}:{clientFirst?:boolean}) {
         {items.map(({ title, url, icon, end }) => (
           <li key={url} className="jerin-mobile-nav-item">
             <NavLink to={url} end={end} aria-label={title} className="jerin-mobile-nav-link">
-              {icon==="clients"?<Users aria-hidden="true" className="h-[17px] w-[17px] shrink-0"/>:<span aria-hidden="true" className="jerin-mobile-nav-icon" style={{maskImage:`url("/jenri/navigation/${icon}.svg")`}}/>}
+              <JerinNavIcon name={icon} size={20} />
               <span className="jerin-mobile-nav-label">{title}</span>
             </NavLink>
           </li>
@@ -92,11 +93,7 @@ function ClientMobileNav() {
                       isActive && "bg-primary/10",
                     )}
                   >
-                    <item.icon
-                      className="h-[19px] w-[19px]"
-                      strokeWidth={isActive ? 2.25 : 1.8}
-                      aria-hidden="true"
-                    />
+                    <JerinRouteIcon route={item.url} fallback={item.icon} size={20} />
                     {item.title === "Approvals" && <ClientApprovalCount />}
                   </span>
                   <span className={cn("truncate text-[11px] leading-4", isActive ? "font-semibold" : "font-medium")}>

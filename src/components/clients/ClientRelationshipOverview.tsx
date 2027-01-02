@@ -1,6 +1,7 @@
+import { JerinNavIcon } from "@/components/brand/JerinNavIcon";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Users, Sparkles, Plus, AlertCircle, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Users, Plus, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useClients } from "@/hooks/useClients";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,7 +34,7 @@ export function ClientRelationshipOverview() {
         {clients.isError && <p className="text-xs text-muted-foreground">Could not load clients.</p>}
         <div className="flex flex-wrap gap-2">
           <Button asChild size="sm" className="rounded-lg shadow-none"><Link to="/clients?new=1"><Plus className="mr-1.5 h-4 w-4"/>New client</Link></Button>
-          <Button asChild variant="outline" size="sm" className="rounded-lg bg-card shadow-none"><Link to="/ask-jerin"><Sparkles className="mr-1.5 h-4 w-4" strokeWidth={1.7}/>Ask Jerin</Link></Button>
+          <Button asChild variant="outline" size="sm" className="rounded-lg bg-card shadow-none"><Link to="/ask-jerin"><JerinNavIcon name="ask-jerin" size={20} className="mr-1.5"/>Ask Jerin</Link></Button>
         </div>
       </div>
       <div className="min-w-0">

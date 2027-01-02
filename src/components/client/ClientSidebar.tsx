@@ -1,3 +1,4 @@
+import { JerinRouteIcon } from "@/components/brand/JerinNavIcon";
 import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import { NavLink, useLocation } from "react-router-dom";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -62,7 +63,7 @@ export function ClientSidebar({ onNavigate, collapsed = false }: ClientSidebarPr
                   aria-label={collapsed ? item.title : undefined}
                   className={cn(linkClass(active), "relative")}
                 >
-                  <item.icon className={cn("h-5 w-5 shrink-0", !collapsed && "mr-3")} aria-hidden="true" />
+                  <JerinRouteIcon route={item.url} fallback={item.icon} size={20} className={cn(!collapsed && "mr-3")} />
                   {!collapsed && <span className="animate-fade-in whitespace-nowrap">{item.title}</span>}
                   {badge !== null &&
                     (collapsed ? (

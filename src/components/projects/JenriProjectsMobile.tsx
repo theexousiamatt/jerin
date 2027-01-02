@@ -129,7 +129,7 @@ export function JenriProjectsMobile({
             <img src="/jenri/projects/menu.svg" alt="" />
           </button>
         </SheetTrigger>
-        <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#351001]/80">
+        <SheetContent side="left" className="client-os jerin-navigation-sheet w-[280px] border-none p-0" overlayClassName="bg-[#0B251D]/80">
           <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
           <OrdoSidebar onNavigate={() => setMenuOpen(false)} />
         </SheetContent>

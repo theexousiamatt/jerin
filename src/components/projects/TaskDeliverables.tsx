@@ -80,7 +80,7 @@ function AddTaskDeliverable({ projectId, taskId }: { projectId: string; taskId?:
     <SheetTrigger asChild>
       <button type="button" className="jerin-deliverable-add"><img src={assets + "plus.svg"} alt="" />Add deliverable</button>
     </SheetTrigger>
-    <SheetContent side="bottom" className="client-os jerin-deliverable-sheet" overlayClassName="bg-[#351001]/40">
+    <SheetContent side="bottom" className="client-os jerin-deliverable-sheet" overlayClassName="bg-[#0B251D]/40">
       <SheetTitle>Add deliverable</SheetTitle>
       <SheetDescription>Attach the work you want to share, review or get approved.</SheetDescription>
       {open && <DeliverableForm projectId={projectId} taskId={taskId} onDone={() => setOpen(false)} />}
